@@ -1,0 +1,5 @@
+{
+  "intent": "tanya_angka",
+  "skor": 0.88,
+  "slot": { "menu_id": "rendang", "waktu": "kemarin", "cabang_id": null }
+}
