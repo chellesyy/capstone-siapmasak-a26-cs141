@@ -1,0 +1,9 @@
+{
+  "cabang_id": 2,
+  "tanggal": "2026-11-24",
+  "model": "baseline_v1",
+  "rencana": [
+    {"menu_id": "rendang", "saran_masak": 26, "batas_bawah": 20, "batas_atas": 32},
+    {"menu_id": "gulai_ikan", "saran_masak": 18, "batas_bawah": 14, "batas_atas": 22}
+  ]
+}

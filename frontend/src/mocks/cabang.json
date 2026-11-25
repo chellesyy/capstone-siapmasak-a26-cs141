@@ -1,0 +1,6 @@
+[
+  {"id": 1, "nama": "Cabang 1", "jenis": "kota", "no_wa_pelapor": null},
+  {"id": 2, "nama": "Cabang 2", "jenis": "kota", "no_wa_pelapor": null},
+  {"id": 3, "nama": "Cabang 3", "jenis": "kota", "no_wa_pelapor": null},
+  {"id": 4, "nama": "Cabang 4", "jenis": "kampung", "no_wa_pelapor": null}
+]

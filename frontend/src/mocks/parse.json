@@ -1,0 +1,14 @@
+{
+  "tanggal": "2026-11-23",
+  "cabang_id": 2,
+  "omzet": 2450000,
+  "belanja": 800000,
+  "items": [
+    {"menu_id": "rendang", "nama_asli": "rendang", "dimasak": 30, "sisa": 4, "jam_habis": null},
+    {"menu_id": "gulai_ikan", "nama_asli": "gulai ikan", "dimasak": 20, "sisa": 0, "jam_habis": "19:30"},
+    {"menu_id": "ayam_bakar", "nama_asli": "ayam bakar", "dimasak": 25, "sisa": 3, "jam_habis": null}
+  ],
+  "kiriman_induk": [{"bahan": "ikan", "jumlah": 10, "satuan": "kg"}],
+  "tidak_terbaca": [],
+  "keyakinan": 0.91
+}

@@ -1,0 +1,7 @@
+[
+  {"id": "rendang", "nama": "Rendang", "harga_jual": 25000, "modal_per_porsi": 14000, "boleh_dijual_besok": true, "aktif": true},
+  {"id": "gulai_ikan", "nama": "Gulai Ikan", "harga_jual": 20000, "modal_per_porsi": 11000, "boleh_dijual_besok": false, "aktif": true},
+  {"id": "ayam_bakar", "nama": "Ayam Bakar", "harga_jual": 18000, "modal_per_porsi": 10000, "boleh_dijual_besok": false, "aktif": true},
+  {"id": "ikan_bakar", "nama": "Ikan Bakar", "harga_jual": 22000, "modal_per_porsi": 12000, "boleh_dijual_besok": false, "aktif": true},
+  {"id": "dendeng", "nama": "Dendeng", "harga_jual": 24000, "modal_per_porsi": 13000, "boleh_dijual_besok": true, "aktif": true}
+]
