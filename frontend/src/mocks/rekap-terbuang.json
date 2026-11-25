@@ -1,0 +1,17 @@
+{
+  "dari": "2026-11-17",
+  "sampai": "2026-11-23",
+  "per_menu": [
+    {"menu_id": "gulai_ikan", "nama": "Gulai Ikan", "total_sisa": 31, "rupiah_terbuang": 341000},
+    {"menu_id": "ayam_bakar", "nama": "Ayam Bakar", "total_sisa": 22, "rupiah_terbuang": 220000}
+  ],
+  "per_hari": [
+    {"tanggal": "2026-11-17", "rupiah_terbuang": 52000},
+    {"tanggal": "2026-11-18", "rupiah_terbuang": 87000},
+    {"tanggal": "2026-11-19", "rupiah_terbuang": 61000},
+    {"tanggal": "2026-11-20", "rupiah_terbuang": 95000},
+    {"tanggal": "2026-11-21", "rupiah_terbuang": 118000},
+    {"tanggal": "2026-11-22", "rupiah_terbuang": 74000},
+    {"tanggal": "2026-11-23", "rupiah_terbuang": 74000}
+  ]
+}
