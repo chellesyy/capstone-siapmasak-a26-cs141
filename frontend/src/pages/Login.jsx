@@ -4,7 +4,7 @@ import { api } from '../api'
 
 export default function Login() {
   const nav = useNavigate()
-  const [email, setEmail] = useState('pemilik@khatibsulaiman.id')
+  const [email, setEmail] = useState('pemilik@siapmasak.id')
   const [password, setPassword] = useState('')
   const [pesan, setPesan] = useState('')
   const [memuat, setMemuat] = useState(false)
