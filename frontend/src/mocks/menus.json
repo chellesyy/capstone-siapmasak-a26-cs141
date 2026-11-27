@@ -1,0 +1,58 @@
+[
+ {
+  "id": "m1",
+  "name": "Rendang Daging",
+  "price": 18000,
+  "cost": 11000,
+  "category": "daging",
+  "active": true
+ },
+ {
+  "id": "m2",
+  "name": "Ayam Pop",
+  "price": 16000,
+  "cost": 9000,
+  "category": "ayam",
+  "active": true
+ },
+ {
+  "id": "m3",
+  "name": "Gulai Ikan Kakap",
+  "price": 20000,
+  "cost": 13000,
+  "category": "ikan",
+  "active": true
+ },
+ {
+  "id": "m4",
+  "name": "Dendeng Balado",
+  "price": 19000,
+  "cost": 12000,
+  "category": "daging",
+  "active": true
+ },
+ {
+  "id": "m5",
+  "name": "Ayam Bakar",
+  "price": 16000,
+  "cost": 9000,
+  "category": "ayam",
+  "active": true
+ },
+ {
+  "id": "m6",
+  "name": "Telur Balado",
+  "price": 8000,
+  "cost": 4000,
+  "category": "telur",
+  "active": true
+ },
+ {
+  "id": "m7",
+  "name": "Gulai Tunjang",
+  "price": 22000,
+  "cost": 15000,
+  "category": "daging",
+  "active": false
+ }
+]

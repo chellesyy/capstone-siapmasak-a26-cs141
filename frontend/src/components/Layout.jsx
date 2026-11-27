@@ -1,116 +1,52 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { BarChart3, ChefHat, ClipboardPaste, CookingPot, Database, Home, LogOut } from 'lucide-react'
+import { sessionStore, useMock } from '@/api/client'
+import { cn } from '@/lib/utils'
 
-const daftar = [
-  {
-    ke: '/',
-    nama: 'Beranda',
-    icon: <path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
-  },
-  {
-    ke: '/grafik',
-    nama: 'Grafik',
-    icon: <path d="M5 20v-8M12 20V5M19 20v-5" />,
-  },
-  {
-    ke: '/rencana',
-    nama: 'Rencana',
-    icon: <path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4" />,
-  },
-  {
-    ke: '/tempel',
-    nama: 'Tempel',
-    icon: <path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h6" />,
-  },
-  {
-    ke: '/menu',
-    nama: 'Menu',
-    icon: <path d="M5 7h14M5 12h14M5 17h14" />,
-  },
+const nav = [
+  ['/', 'Beranda', Home], ['/grafik', 'Grafik', BarChart3], ['/rencana', 'Rencana', ChefHat],
+  ['/tempel', 'Tempel', ClipboardPaste], ['/data-master/menu', 'Data Master', Database, '/data-master'],
 ]
-
-function Tautan({ ke, nama, icon, desktop = false }) {
-  return (
-    <NavLink
-      to={ke}
-      end={ke === '/'}
-      className={({ isActive }) =>
-        desktop
-          ? `flex min-h-11 items-center gap-3 rounded-lg px-3 text-base no-underline transition-colors ${
-              isActive
-                ? 'bg-[#2F6F5E] font-bold text-white'
-                : 'font-medium text-[#5B6B65] hover:bg-[#F4F6F3] hover:text-[#22302B]'
-            }`
-          : `flex flex-1 flex-col items-center justify-center gap-0.5 text-base tracking-tight no-underline ${
-              isActive
-                ? 'font-bold text-[#2F6F5E] shadow-[inset_0_3px_#2F6F5E]'
-                : 'font-medium text-[#5B6B65]'
-            }`
-      }
-    >
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        className="h-[22px] w-[22px] shrink-0 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
-      >
-        {icon}
-      </svg>
-      <span>{nama}</span>
-    </NavLink>
-  )
-}
-
+export const Logo = ({ className }) => (
+  <div className={cn('flex items-center gap-2.5', className)}>
+    <span className="grid h-10 w-10 place-items-center rounded-2xl bg-forest text-white shadow-card"><CookingPot size={20} /></span>
+    <span className="text-lg font-extrabold tracking-tight text-forest">SiapMasak</span>
+  </div>
+)
 export default function Layout() {
-  const nav = useNavigate()
-
-  function logout() {
-    localStorage.removeItem('token')
-    nav('/login', { replace: true })
-  }
-
+  const { pathname } = useLocation()
+  const go = useNavigate()
+  const user = sessionStore.get()?.user
+  const logout = () => { sessionStore.set(null); go('/login') }
+  const isActive = (to, base) => base ? pathname.startsWith(base) : pathname === to
   return (
-    <div className="min-h-screen bg-[#F4F6F3] text-base text-[#22302B]">
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[#DDD8CE] bg-[#FFFFFF] px-5">
-        <span className="text-xl font-bold tracking-tight text-[#2F6F5E]">
-          Siap<span className="font-medium text-[#22302B]">Masak</span>
-        </span>
-        <div className="flex items-center gap-3">
-          <span className="text-base text-[#5B6B65]">Pemilik</span>
-          <button
-            type="button"
-            onClick={logout}
-            className="min-h-9 rounded-lg border border-[#B4443A] bg-[#FFFFFF] px-3 text-sm font-semibold text-[#B4443A]"
-          >
-            Keluar
-          </button>
-        </div>
-      </header>
-
-      <aside className="fixed bottom-0 left-0 top-14 z-10 hidden w-48 flex-col justify-between border-r border-[#DDD8CE] bg-[#FFFFFF] p-3 md:flex">
-        <div className="flex flex-col gap-3">
-          {daftar.map((d) => (
-            <Tautan key={d.ke} {...d} desktop />
+    <div className="min-h-dvh lg:pl-72">
+      <aside className="fixed inset-y-4 left-4 hidden w-64 flex-col rounded-hero bg-white p-5 shadow-card lg:flex">
+        <Logo />
+        <nav aria-label="Navigasi utama" className="mt-8 grid gap-1.5">
+          {nav.map(([to, label, Icon, base]) => (
+            <NavLink key={to} to={to} className={cn('flex h-12 items-center gap-3 rounded-full px-4 text-sm font-bold transition', isActive(to, base) ? 'bg-forest text-white shadow-card' : 'text-soft hover:bg-sage hover:text-forest')}><Icon size={19} />{label}</NavLink>
           ))}
+        </nav>
+        <div className="mt-auto rounded-card bg-sage p-4">
+          <p className="text-sm font-extrabold">{user?.name}</p><p className="text-xs text-soft">{user?.role}</p>
+          <button onClick={logout} className="mt-3 flex h-11 items-center gap-2 text-sm font-bold text-forest"><LogOut size={16} />Keluar</button>
         </div>
-        <button
-          type="button"
-          onClick={logout}
-          className="min-h-11 w-full rounded-lg border border-[#B4443A] bg-[#FFFFFF] px-3 text-base font-semibold text-[#B4443A]"
-        >
-          Keluar
-        </button>
       </aside>
-
-      <main className="mx-auto w-full max-w-[360px] px-5 pb-24 pt-5 md:ml-48 md:max-w-[768px] md:pb-8">
+      <header className="flex items-center justify-between px-4 pt-4 lg:hidden">
+        <Logo />
+        <button onClick={logout} aria-label="Keluar" className="grid h-11 w-11 place-items-center rounded-full bg-white text-forest shadow-card"><LogOut size={18} /></button>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 pb-32 pt-5 md:px-8 lg:pb-12 lg:pt-8">
         <Outlet />
+        {useMock && <p className="mt-8 text-center text-xs text-soft">Mode demo: data contoh, perubahan hilang saat halaman dimuat ulang.</p>}
       </main>
-
-      <nav
-        aria-label="Menu utama"
-        className="fixed inset-x-0 bottom-0 z-20 flex h-[72px] border-t border-[#DDD8CE] bg-[#FFFFFF] md:hidden"
-      >
-        {daftar.map((d) => (
-          <Tautan key={d.ke} {...d} />
-        ))}
+      <nav aria-label="Navigasi bawah" className="fixed inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md grid-cols-5 rounded-[28px] border border-white bg-white/85 p-1.5 shadow-float backdrop-blur-xl lg:hidden">
+        {nav.map(([to, label, Icon, base]) => { const on = isActive(to, base); return (
+          <NavLink key={to} to={to} className="flex min-w-0 flex-col items-center gap-0.5 py-1">
+            <span className={cn('grid h-9 w-12 place-items-center rounded-full transition-all duration-200', on ? 'bg-forest text-white shadow-card' : 'text-soft')}><Icon size={19} /></span>
+            <span className={cn('whitespace-nowrap text-[10px] font-bold', on ? 'text-forest' : 'text-soft')}>{label}</span>
+          </NavLink>) })}
       </nav>
     </div>
   )

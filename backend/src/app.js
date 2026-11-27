@@ -1,21 +1,34 @@
-require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const errorHandler = require('./middleware/error');
+
+const authRoutes = require('./routes/auth');
+const branchesRoutes = require('./routes/branches');
+const menusRoutes = require('./routes/menus');
+const dashboardRoutes = require('./routes/dashboard');
+const analyticsRoutes = require('./routes/analytics');
+const recommendationsRoutes = require('./routes/recommendations');
+const reportsRoutes = require('./routes/reports');
 
 const app = express();
-app.use(cors({ origin: process.env.FRONTEND_URL || '*' }));
-app.use(express.json({ limit: '5mb' }));
 
-app.get('/', (req, res) => res.json({ status: 'ok', service: 'SiapMasak API v1' }));
+app.use(cors());
+app.use(express.json());
 
-app.use('/api/v1/auth', require('./routes/auth'));
-app.use('/api/v1/cabang', require('./routes/cabang'));
-app.use('/api/v1/menu', require('./routes/menu'));
-app.use('/api/v1/laporan', require('./routes/laporan'));
-app.use('/api/v1/rekap', require('./routes/rekap'));
-app.use('/api/v1/rencana', require('./routes/rencana'));
-app.use('/api/v1/tanya', require('./routes/tanya'));
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
 
-app.use(require('./middleware/error'));
+for (const prefix of ['/api', '/api/v1']) {
+  app.use(`${prefix}/auth`, authRoutes);
+  app.use(`${prefix}/branches`, branchesRoutes);
+  app.use(`${prefix}/menus`, menusRoutes);
+  app.use(`${prefix}/dashboard`, dashboardRoutes);
+  app.use(`${prefix}/analytics`, analyticsRoutes);
+  app.use(`${prefix}/recommendations`, recommendationsRoutes);
+  app.use(`${prefix}/reports`, reportsRoutes);
+}
+
+app.use(errorHandler);
 
 module.exports = app;

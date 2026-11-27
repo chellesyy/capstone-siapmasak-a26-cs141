@@ -1,30 +1,31 @@
-import { Routes, Route } from 'react-router-dom'
-import { Toaster } from '@/components/ui/sonner'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { sessionStore } from './api/client'
 import Layout from './components/Layout'
-import RutePrivat from './components/RutePrivat'
 import Login from './pages/Login'
 import Beranda from './pages/Beranda'
 import Grafik from './pages/Grafik'
 import Rencana from './pages/Rencana'
-import TempelLaporan from './pages/TempelLaporan'
-import DataMenu from './pages/DataMenu'
+import Tempel from './pages/Tempel'
+import MenuPage from './pages/MenuPage'
+import CabangPage from './pages/CabangPage'
 
+function Private() {
+  const loc = useLocation()
+  return sessionStore.get() ? <Layout key="app" /> : <Navigate to="/login" replace state={{ from: loc.pathname }} />
+}
 export default function App() {
   return (
-    <>
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route element={<RutePrivat />}>
-          <Route element={<Layout />}>
-            <Route path="/" element={<Beranda />} />
-            <Route path="/grafik" element={<Grafik />} />
-            <Route path="/rencana" element={<Rencana />} />
-            <Route path="/tempel" element={<TempelLaporan />} />
-            <Route path="/menu" element={<DataMenu />} />
-          </Route>
-        </Route>
-      </Routes>
-      <Toaster />
-    </>
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route element={<Private />}>
+        <Route index element={<Beranda />} />
+        <Route path="grafik" element={<Grafik />} />
+        <Route path="rencana" element={<Rencana />} />
+        <Route path="tempel" element={<Tempel />} />
+        <Route path="data-master/menu" element={<MenuPage />} />
+        <Route path="data-master/cabang" element={<CabangPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
