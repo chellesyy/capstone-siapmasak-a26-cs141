@@ -1,0 +1,751 @@
+teks,intent
+cab 1 omzet 3.100.000 rendang masak 30 sisa 4,laporan
+laporan cabang 2 hari ini ayam bakar 25 sisa 3,laporan
+omset 2jt belanja 700rb gulai ikan 20 habis jam 7,laporan
+"lapor pak, dendeng masak 15 sisa 2",laporan
+"rndg msk 28 ssa 5, aym grg msk 20 hbs",laporan
+"Laporan cab 3 senin: omzet 1.850.000, belanja 500.000",laporan
+ikan bakar 18 ekor tinggal 1,laporan
+"sayur nangka dimasak 10 porsi, sisa 3 porsi",laporan
+"cabang 4 tutup tadi, uang masuk 1,2jt, rendang sisa 6",laporan
+"gulai ikan hbs jm 18.30, masak 22",laporan
+"kiriman induk ikan 10 kg, omzet 2450000",laporan
+hari ko randang masak 25 tingga 4,laporan
+"ayam goreng abih jam 8 malam, masaknyo 30",laporan
+"belanja cabe sama bawang 150rb, omzet 2,3 juta",laporan
+lapran cab2 rendnag 30 sisa 2,laporan
+"dendeng 12 laku semua, ayam bakar sisa 7",laporan
+omzet hari ini 2.900.000,laporan
+"Rendang: masak 35, sisa 0. Gulai ikan: masak 15, sisa 4",laporan
+cab 1 senin 23/11 ikan bakar msk 20 ssa 2,laporan
+"malam pak ini laporan, sayua nangko tingga 2, omzet 1jt",laporan
+sisa rendang kemarin brp,tanya_angka
+omzet cab 3 minggu ini,tanya_angka
+Berapa sisa gulai ikan hari ini?,tanya_angka
+bara sisa randang patang,tanya_angka
+ayam bakar laku berapa porsi tadi,tanya_angka
+total omset bulan ini berapa ya,tanya_angka
+cabang 2 kemarin dapet brp,tanya_angka
+brp porsi dendeng yg dimasak hr ini,tanya_angka
+uang terbuang minggu ini berapa,tanya_angka
+bara omzet kadai hari ko,tanya_angka
+cek sisa ikan bakar dong,tanya_angka
+rendnag sisa brapa,tanya_angka
+belanja cab 4 kemarin brapo,tanya_angka
+menu apa paling banyak sisa minggu ini,tanya_angka
+jam berapa gulai ikan habis kemarin?,tanya_angka
+lihat rekap hari ini,tanya_angka
+sisa ayam goreng cabang 1,tanya_angka
+penjualan rendang bulan ini,tanya_angka
+brp kg ikan dikirim induk minggu ini,tanya_angka
+kemarin masak sayur nangka berapa banyak,tanya_angka
+gulai sisa boleh dijual besok?,tanya_sop
+cara lapor gimana,tanya_sop
+rendang sisa disimpan di mana,tanya_sop
+Bagaimana cara memanaskan lauk yang benar?,tanya_sop
+format laporan harian kayak apa,tanya_sop
+lauk apa aja yg boleh dijual lagi besok,tanya_sop
+ayam bakar sisa diapain,tanya_sop
+baa caro malapor ko,tanya_sop
+gulai lamak tu buliah dijua isuak?,tanya_sop
+kalau salah ketik laporan betulinnya gimana,tanya_sop
+jam berapa harus kirim laporan,tanya_sop
+kiriman dari induk dicek dulu atau langsung disimpan,tanya_sop
+dendeng tahan berapa hari,tanya_sop
+cr simpen ikan mentah gmn,tanya_sop
+sayur nangka kemarin masih boleh dipakai ga,tanya_sop
+kalo ikan kiriman bau harus gimana prosedurnya,tanya_sop
+dimano manyimpan randang sisa,tanya_sop
+apa yang harus dicatat sebelum tutup,tanya_sop
+boleh gak kirim foto buku sebagai laporan,tanya_sop
+aturan buang makanan sisa,tanya_sop
+kompor rusak,lapor_masalah
+ikan kiriman belum datang,lapor_masalah
+gas habis pak,lapor_masalah
+kiriman ayam kurang 3 kg,lapor_masalah
+kulkas mati sejak pagi,lapor_masalah
+air PDAM tidak keluar,lapor_masalah
+"listrik padam, freezer tidak nyala",lapor_masalah
+ikan yg datang sudah bau,lapor_masalah
+lampu dapua mati pak,lapor_masalah
+kompor ndak mau iduik,lapor_masalah
+"karyawan sakit, hari ini kurang orang",lapor_masalah
+bumbu dari induk salah kirim,lapor_masalah
+kirman blm smpe jg,lapor_masalah
+atap bocor kena meja makan,lapor_masalah
+lauk kiriman tumpah di jalan,lapor_masalah
+ikan alun tibo lai,lapor_masalah
+kipas angin rusak,lapor_masalah
+blender dapur macet,lapor_masalah
+"beras tinggal sedikit, belum dikirim",lapor_masalah
+saluran cuci piring mampet,lapor_masalah
+halo,di_luar_topik
+cuaca hari ini,di_luar_topik
+pinjam uang,di_luar_topik
+selamat pagi,di_luar_topik
+siapa presiden sekarang,di_luar_topik
+bisa buatkan pantun,di_luar_topik
+lagi apa,di_luar_topik
+makasih ya,di_luar_topik
+apa kaba,di_luar_topik
+skor bola tadi malam berapa,di_luar_topik
+harga hp baru berapa,di_luar_topik
+carikan film bagus,di_luar_topik
+kamu robot ya,di_luar_topik
+tolong isikan pulsa,di_luar_topik
+besok hujan ndak,di_luar_topik
+wkwkwk,di_luar_topik
+ado lowongan karajo?,di_luar_topik
+jadwal kereta ke Pariaman,di_luar_topik
+terjemahkan ke bahasa inggris,di_luar_topik
+test,di_luar_topik
+"cab 2 tutup, ayam gulai masak 20 sisa 6",laporan
+"beli sawi 30rb bawang 50rb cabe 80rb, omzet 2,7jt",laporan
+"kiriman induk ikan 12 kg ayam 8 kg, omset 3jt",laporan
+rendang masak 25 ndak ado nan mambali,laporan
+"lapor cab 4 kampung: ayam goreng 15 sisa 5, omzet 900rb",laporan
+"ikan bakar laku 22, belanja sawi 2 ikat 10rb",laporan
+"ayam bakar msk 18 ssa 0, ayam gulai msk 16 ssa 4",laporan
+"pendapatan malam ini 2.150.000, belanja bahan 320.000",laporan
+"gulai ikan sisa 8, rendang sisa 3, cab 3",laporan
+induk kirim daging 5kg. dendeng masak 14 sisa 6,laporan
+sisa ayam gulai kemarin brp,tanya_angka
+"rendang hari ini laku ndak, sisa brp",tanya_angka
+belanja cabe sama bawang minggu ini total brp,tanya_angka
+cab 4 omzet kemarin berapa,tanya_angka
+bara kilo ikan dikirim induk patang,tanya_angka
+menu mana yg paling sering ndak habis bulan ini,tanya_angka
+total rupiah terbuang cabang 2 minggu ini,tanya_angka
+ayam goreng dimasak berapa hari ini,tanya_angka
+omzet semua cabang hari ini,tanya_angka
+sisa ikan bakar cab 1 dan brp yg terjual,tanya_angka
+ikan yg udah dipilih pelanggan tp batal diapain,tanya_sop
+ayam gulai sisa bisa dipanasin lagi besok?,tanya_sop
+bahan yg dibeli sendiri dicatat di laporan gak,tanya_sop
+bahan kiriman induk ditulis gimana di laporan,tanya_sop
+laporan harian dikirim sebelum atau sesudah tutup,tanya_sop
+cabang kampung format lapornyo samo jo cabang kota?,tanya_sop
+sawi sisa disimpan bagaimana,tanya_sop
+"rendang ndak habis, buliah dipanehan baliak?",tanya_sop
+"kalau menu ndak ado yg pesan, dicatat gimana",tanya_sop
+ikan segar disimpan berapa lama sebelum dibakar,tanya_sop
+cctv cabang 2 mati,lapor_masalah
+mesin kasir pajak error ndak bisa dipakai,lapor_masalah
+"stok sawi habis, pasar sudah tutup",lapor_masalah
+arang untuk bakar ikan habis,lapor_masalah
+kiriman ikan dari induk cuma separuh,lapor_masalah
+panggangan ikan patah,lapor_masalah
+"sinyal jelek, laporan ndak bisa terkirim",lapor_masalah
+ayam kiriman induk kurang segar,lapor_masalah
+cabe di pasar kosong hari ini,lapor_masalah
+freezer ikan ndak dingin,lapor_masalah
+transmart buka jam berapa,di_luar_topik
+ado diskon di toko sabalah?,di_luar_topik
+cara daftar jadi driver ojek,di_luar_topik
+pinjam motor sebentar bisa?,di_luar_topik
+rekomendasi wisata di padang dong,di_luar_topik
+selamat ulang tahun pak,di_luar_topik
+tolong bayarkan tagihan listrik rumah,di_luar_topik
+nonton apa malam ini,di_luar_topik
+assalamualaikum,di_luar_topik
+kapan libur lebaran,di_luar_topik
+"ayam goreng masak 17 sisa 4, ayam gulai msk 10 ssa 2",laporan
+"lapor pak, omzet 3.000.000. randang masak 34 sisa 3",laporan
+"randang dimasak 31, tinggal 4. ayam bakar masak 12 sisa 9. kiriman induk ikan 6 kg",laporan
+"laporan ayam gulai dimasak 22, tinggal 5 ikan bakar 22 porsi habis jam 17",laporan
+"malam pak, aym bakar dimasak 12, tinggal 1. omset 4.100.000. ayam goreng dimasak 33, tinggal 7",laporan
+"malam pak, uang masuk 800000, gulai lauak msk 26 ssa 2, kiriman induk ikan 11 kg, ayam goreng msk 13 ssa 5",laporan
+"laporan ayam bakar masak 34 sisa 4, omzet 2,9jt, ayam gulai masak 40 abih",laporan
+"malam pak, ayam gulai dimasak 17, tinggal 2 omzet 4400000",laporan
+"rndg dimasak 35, tinggal 2, rendang 21 porsi habis jam 17, omset 2,3jt",laporan
+ayam goreng masak 39 sisa 4 omzet 3.200.000,laporan
+"malam pak, kiriman induk ikan 5 kg omzet 1200000 rendang masak 11 abih rendang 14 porsi habis jam 21",laporan
+"malam pak, randang masak 17 sisa 5 ayam gulai 24 porsi habis jam 21",laporan
+"cabang kampung tutup, ayam bakar 38 porsi habis jam 19. uang masuk 2400000. rendang masak 29 sisa 9",laporan
+beli cabai 145rb ayam bakar masak 20 sisa 3 uang masuk 1700000,laporan
+"laporan uang masuk 2.900.000 ayam goreng dimasak 21, tinggal 9",laporan
+belanja daun singkong 15rb ikan bakar 17 porsi habis jam 19 ayam gulai msk 37 ssa 1,laporan
+laporan cab 4 rendang msk 22 ssa 4. omzet 2900000. beli tomat 220ribu,laporan
+"laporan cabang 2 rndg dimasak 19, tinggal 4. ayam bakar 31 porsi habis jam 20",laporan
+"cabang 3 tutup, randang dimasak 25, tinggal 2. uang masuk 0,8jt. ayam gulai msk 12 ssa 4",laporan
+rndg 39 porsi habis jam 21,laporan
+"laporan cab 4 uang masuk 1,3jt, ayam bakar dimasak 38, tinggal 3, gulai ikan 30 porsi habis jam 19, beli cabe 30ribu",laporan
+"cabang kampung tutup, randang masak 37 abih",laporan
+"laporan beli daun singkong 115ribu, rendang dimasak 29, tinggal 9, randang msk 23 ssa 8, omset 1,9jt",laporan
+"aym bakar 17 porsi habis jam 18 uang masuk 1,5jt rendang msk 17 ssa 2",laporan
+"laporan cab 1 gulai ikan masak 40 sisa 4. omset 3,9jt. randang 35 porsi habis jam 19",laporan
+"laporan rndg msk 29 ssa 9 omset 2,8jt aym bakar dimasak 36, tinggal 2",laporan
+"malam pak, rndg masak 27 abih omzet 2700000 rndg msk 34 ssa 4",laporan
+"lapor pak, aym bakar masak 13 abih. ayam bakar 32 porsi habis jam 18. kiriman induk ikan 5 kg. omzet 2.000.000",laporan
+"rndg msk 36 ssa 2, rndg masak 25 sisa 8",laporan
+"laporan cabang 1 rndg 34 porsi habis jam 19. omzet 1,4jt",laporan
+laporan omset 2600000. randang 27 porsi habis jam 20,laporan
+"malam pak, gulai lauak masak 23 sisa 2. omset 4.400.000",laporan
+laporan cabang 3 omzet 3800000. gulai ikan 26 porsi habis jam 21. ayam gulai 29 porsi habis jam 21,laporan
+"laporan cabang kampung beli jeruk nipis 35ribu ayam goreng dimasak 25, tinggal 6",laporan
+"malam pak, gulai lauak masak 16 sisa 5. ayam gulai masak 23 sisa 1",laporan
+"cabang 3 tutup, beli jeruk nipis 85ribu. gulai ikan dimasak 27, tinggal 7",laporan
+"laporan ayam bakar masak 18 abih uang masuk 3,9jt",laporan
+"cab 1 tutup, ayam goreng masak 20 abih, ayam gulai masak 24 sisa 6, beli jeruk nipis 10.000",laporan
+"lapor pak, ayam gulai masak 29 sisa 2, ikan bakar masak 30 sisa 2, uang masuk 2,7jt, kiriman induk ikan 11 kg",laporan
+"cabang 1 tutup, gulai lauak 18 porsi habis jam 18 beli jeruk nipis 105rb rndg dimasak 29, tinggal 4",laporan
+"cabang 3 tutup, rendang masak 32 abih, belanja sawi 105ribu, ayam gulai masak 33 abih, uang masuk 1600000",laporan
+"cabang 2 tutup, beli daun singkong 40.000. ikan bakar dimasak 24, tinggal 2. uang masuk 1.500.000. ayam bakar masak 26 sisa 9",laporan
+"rendang dimasak 39, tinggal 5 uang masuk 1.700.000 ikan bakar masak 13 abih",laporan
+"lapor pak, omzet 1.500.000, ayam gulai masak 24 sisa 8, belanja cabe 215.000",laporan
+"cabang 2 tutup, omzet 1500000, ayam goreng msk 36 ssa 4",laporan
+"cabang 2 tutup, gulai lauak msk 25 ssa 8 ayam bakar masak 10 sisa 3 beli sawi 25ribu",laporan
+"ayam bakar 20 porsi habis jam 21, uang masuk 4.100.000",laporan
+"malam pak, ayam gulai masak 23 sisa 8, omset 2.400.000",laporan
+uang masuk 4jt. rendang 13 porsi habis jam 21. beli daun singkong 185ribu. randang 31 porsi habis jam 17,laporan
+"lapor pak, beli cabe 130ribu ayam goreng masak 15 abih",laporan
+"lapor pak, gulai ikan dimasak 38, tinggal 1",laporan
+"laporan gulai ikan masak 21 sisa 7, uang masuk 1,1jt, beli tomat 110rb",laporan
+"cabang kampung tutup, randang dimasak 26, tinggal 9",laporan
+"laporan cabang kampung gulai ikan masak 12 sisa 7, ikan bakar 19 porsi habis jam 18, beli bawang 175.000, omset 2,9jt",laporan
+"lapor pak, aym bakar dimasak 15, tinggal 3",laporan
+"lapor pak, rndg 21 porsi habis jam 20 gulai ikan masak 14 sisa 8 beli santan 155.000",laporan
+"cabang kampung tutup, omset 3600000 rndg masak 40 sisa 1",laporan
+laporan cabang 3 gulai ikan masak 34 abih. gulai ikan masak 31 abih,laporan
+laporan cab 4 ayam bakar masak 29 sisa 2,laporan
+"lapor pak, omzet 4000000. ikan bakar masak 40 sisa 4",laporan
+laporan ayam goreng 14 porsi habis jam 20 aym bakar msk 31 ssa 4 omset 2.000.000,laporan
+"cabang kampung tutup, ayam goreng 40 porsi habis jam 19, belanja santan 35rb, ayam goreng dimasak 27, tinggal 2",laporan
+"lapor pak, belanja jeruk nipis 150.000. rendang dimasak 10, tinggal 6",laporan
+"cab 1 tutup, gulai lauak masak 24 abih kiriman induk ikan 6 kg randang masak 13 abih omzet 2.600.000",laporan
+"malam pak, ikan bakar dimasak 33, tinggal 6, gulai ikan masak 21 abih",laporan
+"laporan cabang 1 ayam bakar dimasak 19, tinggal 4",laporan
+"laporan rndg 38 porsi habis jam 20 randang dimasak 21, tinggal 1",laporan
+"cabang 2 tutup, rendang 15 porsi habis jam 19, rndg dimasak 20, tinggal 2",laporan
+"laporan cab 4 aym bakar dimasak 17, tinggal 6. belanja bawang 190rb. rendang masak 26 sisa 3",laporan
+"cabang kampung tutup, ayam bakar 39 porsi habis jam 20. rndg dimasak 32, tinggal 8",laporan
+uang masuk 1600000 rendang 35 porsi habis jam 19 ayam goreng msk 38 ssa 5,laporan
+"laporan cab 4 belanja cabai 60ribu, ayam goreng dimasak 31, tinggal 9, gulai ikan dimasak 34, tinggal 7, omzet 1500000",laporan
+"cabang 3 tutup, ayam goreng 26 porsi habis jam 18",laporan
+"malam pak, rndg masak 30 sisa 5 aym bakar 30 porsi habis jam 17 belanja cabai 110.000 omset 3.800.000",laporan
+"belanja santan 170ribu. omset 3,9jt. rndg masak 17 abih. randang dimasak 24, tinggal 4",laporan
+laporan cab 4 ayam goreng 27 porsi habis jam 19. belanja bawang 50rb. uang masuk 3600000. gulai lauak 11 porsi habis jam 18,laporan
+"beli jeruk nipis 235.000 uang masuk 2,8jt gulai lauak msk 32 ssa 6",laporan
+"laporan cab 4 ayam goreng masak 28 sisa 8. aym bakar masak 35 sisa 1. uang masuk 1,5jt. kiriman induk ikan 17 kg",laporan
+laporan beli daun singkong 185.000 ayam bakar masak 27 abih omset 2600000 ikan bakar 31 porsi habis jam 18,laporan
+"lapor pak, ayam gulai masak 19 abih. belanja cabe 85rb. uang masuk 2,5jt",laporan
+"malam pak, omzet 1300000, rndg 10 porsi habis jam 20",laporan
+omzet 1.500.000 beli cabai 10.000 aym bakar masak 35 abih ayam goreng masak 13 abih,laporan
+"rndg 31 porsi habis jam 19, omset 2,3jt, rndg masak 22 sisa 4",laporan
+"cab 4 tutup, ikan bakar msk 14 ssa 8. ayam gulai dimasak 32, tinggal 2",laporan
+"malam pak, gulai lauak masak 15 sisa 6 gulai lauak msk 12 ssa 2",laporan
+laporan cabang 2 gulai ikan masak 33 abih gulai lauak masak 28 sisa 1,laporan
+laporan cabang 1 randang masak 34 sisa 3,laporan
+"lapor pak, uang masuk 4.200.000, ayam goreng 15 porsi habis jam 18",laporan
+"laporan omzet 1,1jt. rendang masak 16 sisa 2. rendang dimasak 13, tinggal 1",laporan
+"cabang 3 tutup, beli cabe 80ribu randang masak 27 abih omset 3,4jt ayam goreng masak 17 sisa 5",laporan
+"laporan gulai ikan masak 17 abih, uang masuk 4,3jt, rendang masak 33 sisa 4",laporan
+"malam pak, ayam gulai 33 porsi habis jam 20 belanja daun singkong 105ribu",laporan
+"lapor pak, aym bakar dimasak 11, tinggal 4 uang masuk 2.900.000 aym bakar dimasak 19, tinggal 3",laporan
+"lapor pak, rndg masak 14 sisa 9",laporan
+"malam pak, rendang masak 12 abih",laporan
+"rendang 27 porsi habis jam 21 beli cabe 70.000 uang masuk 3,5jt",laporan
+"laporan cabang 1 gulai ikan dimasak 22, tinggal 9. beli cabe 75.000. gulai ikan dimasak 28, tinggal 4",laporan
+"cab 1 tutup, aym bakar 15 porsi habis jam 18 omzet 4.400.000",laporan
+"malam pak, ikan bakar masak 26 abih",laporan
+"malam pak, ayam bakar 31 porsi habis jam 18, uang masuk 1700000, beli sawi 105ribu, ayam gulai msk 35 ssa 8",laporan
+"cabang kampung tutup, gulai lauak 13 porsi habis jam 17, omzet 3,2jt, ayam bakar msk 37 ssa 7, beli cabai 30rb",laporan
+"laporan ayam goreng 29 porsi habis jam 19, beli jeruk nipis 190rb, ikan bakar 36 porsi habis jam 20, uang masuk 2.000.000",laporan
+"cabang 2 tutup, ayam bakar dimasak 31, tinggal 9. belanja tomat 85ribu",laporan
+laporan cabang kampung aym bakar masak 15 sisa 1 aym bakar 27 porsi habis jam 17 uang masuk 4100000,laporan
+"laporan cabang 3 gulai ikan msk 21 ssa 1 omset 3,7jt",laporan
+"malam pak, ikan bakar dimasak 39, tinggal 4 beli cabai 210.000 rendang msk 20 ssa 2",laporan
+"laporan cab 1 kiriman induk ikan 16 kg omzet 3,7jt ayam bakar msk 32 ssa 4",laporan
+"laporan ayam goreng dimasak 21, tinggal 3 omset 4200000 ikan bakar msk 39 ssa 2",laporan
+"laporan omzet 4,4jt, rndg dimasak 36, tinggal 7, rendang msk 36 ssa 8",laporan
+"cabang 2 tutup, uang masuk 2.300.000 gulai lauak dimasak 18, tinggal 9 aym bakar masak 15 sisa 8",laporan
+"laporan cabang 3 ayam goreng masak 34 abih. omzet 2,1jt",laporan
+"lapor pak, ayam goreng msk 32 ssa 3 gulai ikan msk 19 ssa 5 omset 3.400.000",laporan
+"lapor pak, ikan bakar masak 24 sisa 8, randang 35 porsi habis jam 18, belanja cabai 190ribu",laporan
+"laporan cabang 1 ayam bakar dimasak 18, tinggal 2, ayam bakar 10 porsi habis jam 18",laporan
+"laporan omset 1300000 randang dimasak 26, tinggal 8",laporan
+laporan belanja bawang 195.000. ayam gulai masak 24 sisa 6. gulai ikan msk 34 ssa 3,laporan
+"cabang 2 tutup, omzet 3.100.000, rndg masak 19 abih, kiriman induk ikan 4 kg, gulai lauak dimasak 34, tinggal 1",laporan
+"laporan cabang 1 ayam goreng masak 14 abih, gulai lauak masak 30 abih, uang masuk 1.200.000",laporan
+"laporan cabang 2 ayam goreng msk 24 ssa 1, omset 4100000",laporan
+"malam pak, rndg masak 32 abih, randang 33 porsi habis jam 19, omzet 2,4jt",laporan
+rekap cab 4 patang pak,tanya_angka
+sisa ikan bakar kemarin berapo ya,tanya_angka
+permisi omzet cab 4 patang berapo,tanya_angka
+pendapatan tadi brp,tanya_angka
+omzet cabang 2 minggu ini brp,tanya_angka
+"min, total belanja hr ini berapa",tanya_angka
+rekap cabang 3 minggu ini,tanya_angka
+pendapatan minggu ini brp?,tanya_angka
+cek sisa aym bakar kemarin,tanya_angka
+jam berapa gulai ikan habis patang min,tanya_angka
+bu sisa rendang kini brp,tanya_angka
+"maaf, hr ini ayam bakar dimasak brp",tanya_angka
+cek sisa ayam goreng bulan ini min,tanya_angka
+total belanja kmrn bara,tanya_angka
+pak jam berapa rendang habis kmrn,tanya_angka
+berapa kg ikan dikirim induk minggu ini dong,tanya_angka
+menu paling banyak sisa tadi apa?,tanya_angka
+menu paling banyak sisa kini apa min,tanya_angka
+"maaf, kini ikan bakar dimasak bara",tanya_angka
+uang terbuang cabang 3 minggu ini yo,tanya_angka
+cek sisa ayam goreng kemarin ya,tanya_angka
+total belanja kini bara,tanya_angka
+berapo sisa gulai ikan cab 1 min,tanya_angka
+berapa kg ikan dikirim induk patang,tanya_angka
+da menu paling banyak sisa hr ini apa,tanya_angka
+permisi berapa sisa randang cab 4,tanya_angka
+mau lihat penjualan ikan bakar hr ini,tanya_angka
+uang terbuang cabang 2 hr ini min,tanya_angka
+tadi gulai lauak dimasak bara?,tanya_angka
+bu uang terbuang cabang 2 tadi,tanya_angka
+cek sisa ayam gulai tadi,tanya_angka
+rekap cabang kampung kmrn,tanya_angka
+randang laku berapa porsi kini dong,tanya_angka
+mau lihat penjualan randang kemarin,tanya_angka
+minggu ini ayam bakar dimasak bara pak,tanya_angka
+total belanja kemarin brp dong,tanya_angka
+brp kg ikan dikirim induk kemarin,tanya_angka
+berapa kg ikan dikirim induk bulan ini ya,tanya_angka
+jam berapa rndg habis hr ini ya,tanya_angka
+rekap cabang 2 kemarin min,tanya_angka
+"min, total belanja hari ini brp",tanya_angka
+mau lihat penjualan gulai lauak kini?,tanya_angka
+"maaf, jam berapa ikan bakar habis kemarin",tanya_angka
+pak brp sisa ikan bakar cab 1,tanya_angka
+"maaf, mau lihat penjualan rendang minggu ini",tanya_angka
+pak jam berapa gulai lauak habis tadi,tanya_angka
+pendapatan hr ini bara dong,tanya_angka
+hr ini ikan bakar dimasak bara min,tanya_angka
+uang terbuang cabang 3 patang?,tanya_angka
+berapo sisa ayam goreng cab 1,tanya_angka
+"min, berapo kg ikan dikirim induk minggu ini",tanya_angka
+"maaf, hari ini ayam goreng dimasak brp",tanya_angka
+patang rndg dimasak berapo pak,tanya_angka
+"maaf, ayam goreng laku bara porsi hari ini",tanya_angka
+permisi total belanja bulan ini berapa,tanya_angka
+ayam bakar laku berapo porsi patang,tanya_angka
+sisa ayam gulai hr ini berapa min,tanya_angka
+pendapatan tadi berapa,tanya_angka
+da menu paling banyak sisa bulan ini apa,tanya_angka
+mau lihat penjualan ayam gulai hr ini?,tanya_angka
+"maaf, mau lihat penjualan rndg kini",tanya_angka
+randang laku berapo porsi patang,tanya_angka
+"maaf, mau lihat penjualan aym bakar kini",tanya_angka
+"maaf, uang terbuang cab 4 kini",tanya_angka
+cek sisa ayam gulai kemarin min,tanya_angka
+uang terbuang cabang 3 kemarin,tanya_angka
+pak pendapatan kemarin brp,tanya_angka
+total belanja bulan ini bara?,tanya_angka
+brp sisa ayam goreng cab 1,tanya_angka
+rekap cabang 2 minggu ini min,tanya_angka
+omzet cab 1 kini bara,tanya_angka
+da pendapatan kemarin berapa,tanya_angka
+jam berapa rendang habis hr ini min,tanya_angka
+"min, mau lihat penjualan rndg patang",tanya_angka
+bu jam berapa ayam bakar habis kmrn,tanya_angka
+cek sisa rendang bulan ini min,tanya_angka
+bu jam berapa ayam goreng habis tadi,tanya_angka
+mau lihat penjualan gulai lauak tadi ya,tanya_angka
+omzet cabang 1 tadi berapa,tanya_angka
+pak total belanja minggu ini berapa,tanya_angka
+mau lihat penjualan rndg hr ini,tanya_angka
+jam berapa aym bakar habis kini?,tanya_angka
+jam berapa ayam gulai habis bulan ini yo,tanya_angka
+bu berapo kg ikan dikirim induk patang,tanya_angka
+pendapatan minggu ini berapo yo,tanya_angka
+bu uang terbuang cabang 1 kmrn,tanya_angka
+pak mau lihat penjualan aym bakar minggu ini,tanya_angka
+omzet cab 1 minggu ini berapo yo,tanya_angka
+berapo sisa ikan bakar cab 1 min,tanya_angka
+"maaf, mau lihat penjualan ayam bakar minggu ini",tanya_angka
+sisa ikan bakar hari ini bara pak,tanya_angka
+"maaf, tadi randang dimasak berapa",tanya_angka
+mau lihat penjualan rendang kini min,tanya_angka
+menu paling banyak sisa kemarin apa ya,tanya_angka
+pendapatan hari ini brp,tanya_angka
+permisi mau lihat penjualan ayam bakar hari ini,tanya_angka
+pak cek sisa gulai ikan hari ini,tanya_angka
+"min, uang terbuang cabang 2 hr ini",tanya_angka
+"maaf, sisa ayam gulai tadi brp",tanya_angka
+"maaf, hari ini rndg dimasak berapo",tanya_angka
+cek sisa aym bakar hari ini yo,tanya_angka
+uang terbuang cabang 1 kemarin ya,tanya_angka
+rekap cabang kampung tadi ya,tanya_angka
+permisi mau lihat penjualan gulai ikan hari ini,tanya_angka
+hr ini ikan bakar dimasak berapa,tanya_angka
+berapo kg ikan dikirim induk minggu ini,tanya_angka
+permisi total belanja kini brp,tanya_angka
+"maaf, sisa gulai ikan tadi berapo",tanya_angka
+pak ayam goreng laku berapa porsi minggu ini,tanya_angka
+jam berapa rendang habis kemarin,tanya_angka
+pendapatan hr ini berapa,tanya_angka
+pak berapa sisa randang cabang 3,tanya_angka
+rekap cabang 3 minggu ini ya,tanya_angka
+omzet cabang 1 kemarin berapo pak,tanya_angka
+cek sisa rndg kmrn,tanya_angka
+uang terbuang cabang 1 patang?,tanya_angka
+ayam goreng laku bara porsi patang,tanya_angka
+pendapatan bulan ini bara pak,tanya_angka
+menu paling banyak sisa bulan ini apa,tanya_angka
+bu berapa sisa ikan bakar cab 1,tanya_angka
+rndg kalau basi diapakan,tanya_sop
+cara memanaskan sambal gimana yo,tanya_sop
+cara catat lauk sisa gimana ya,tanya_sop
+"maaf, ikan mentah bisa dipanaskan lagi ndak",tanya_sop
+sambal disimpan dimana ya,tanya_sop
+ayam mentah bisa dipanaskan lagi ndak dong,tanya_sop
+ayam mentah tahan berapa lama yo,tanya_sop
+bumbu boleh dijual besok pak,tanya_sop
+cara memanaskan santan gimana,tanya_sop
+permisi baa caro manyimpan sambal,tanya_sop
+ikan mentah boleh dijual besok,tanya_sop
+prosedur menu yang habis seperti apa ya,tanya_sop
+aturan kiriman induk apa,tanya_sop
+foto buku laporan harus dilaporkan kemana,tanya_sop
+ayam goreng kalau basi diapakan,tanya_sop
+bu sambal disimpan dimana,tanya_sop
+aturan menu yang habis apa min,tanya_sop
+lauk sisa bisa dipanaskan lagi ndak ya,tanya_sop
+da kapan lauk sisa harus dicek,tanya_sop
+prosedur lauk sisa seperti apa,tanya_sop
+prosedur lauk sisa seperti apa min,tanya_sop
+kapan foto buku laporan harus dicek,tanya_sop
+santan boleh dijual besok min,tanya_sop
+"maaf, santan tahan berapa lama",tanya_sop
+sambal boleh dijual besok pak,tanya_sop
+"min, bumbu disimpan dimana",tanya_sop
+bumbu disimpan dimana?,tanya_sop
+baa caro manyimpan ikan mentah?,tanya_sop
+cara catat laporan harian gimana min,tanya_sop
+cara memanaskan nasi gimana,tanya_sop
+santan disimpan dimana,tanya_sop
+sambal tahan berapa lama?,tanya_sop
+menu yang habis harus dilaporkan kemana ya,tanya_sop
+ayam mentah disimpan dimana,tanya_sop
+aturan menu yang habis apa pak,tanya_sop
+baa caro manyimpan lauk sisa,tanya_sop
+gulai lauak kalau basi diapakan,tanya_sop
+baa caro manyimpan lauk sisa yo,tanya_sop
+baa caro manyimpan ayam goreng min,tanya_sop
+bu prosedur kiriman induk seperti apa,tanya_sop
+santan tahan berapa lama ya,tanya_sop
+kapan lauk sisa harus dicek pak,tanya_sop
+aturan belanja bahan apa dong,tanya_sop
+santan buliah dijua isuak ndak,tanya_sop
+belanja bahan harus dilaporkan kemana,tanya_sop
+lauk sisa disimpan dimana,tanya_sop
+ayam goreng kalau basi diapakan ya,tanya_sop
+cara catat belanja bahan gimana min,tanya_sop
+prosedur menu yang habis seperti apa?,tanya_sop
+pak lauk sisa tahan berapa lama,tanya_sop
+cara memanaskan ikan mentah gimana yo,tanya_sop
+lauk sisa boleh dijual besok pak,tanya_sop
+sambal buliah dijua isuak ndak,tanya_sop
+cara memanaskan ikan mentah gimana,tanya_sop
+kapan belanja bahan harus dicek,tanya_sop
+"min, bumbu buliah dijua isuak ndak",tanya_sop
+"maaf, ayam mentah tahan berapa lama",tanya_sop
+randang kalau basi diapakan,tanya_sop
+kapan laporan harian harus dicek min,tanya_sop
+gimana cara simpan bumbu min,tanya_sop
+aturan menu yang habis apa dong,tanya_sop
+gimana cara simpan nasi yo,tanya_sop
+pak cara catat lauk sisa gimana,tanya_sop
+pak rndg disimpan dimana,tanya_sop
+ikan mentah boleh dijual besok dong,tanya_sop
+pak rndg boleh dijual besok,tanya_sop
+"maaf, cara memanaskan ayam mentah gimana",tanya_sop
+ayam mentah disimpan dimana yo,tanya_sop
+pak prosedur foto buku laporan seperti apa,tanya_sop
+ikan bakar buliah dijua isuak ndak pak,tanya_sop
+ayam mentah boleh dijual besok ya,tanya_sop
+cara catat kiriman induk gimana dong,tanya_sop
+baa caro manyimpan rndg,tanya_sop
+aturan kiriman induk apa?,tanya_sop
+sambal tahan berapa lama,tanya_sop
+bu kapan kiriman induk harus dicek,tanya_sop
+aturan laporan yang salah apa yo,tanya_sop
+ayam gulai kalau basi diapakan,tanya_sop
+santan tahan berapa lama,tanya_sop
+kapan lauk sisa harus dicek ya,tanya_sop
+ikan bakar kalau basi diapakan,tanya_sop
+ayam mentah tahan berapa lama,tanya_sop
+"maaf, cara memanaskan ikan mentah gimana",tanya_sop
+sambal boleh dijual besok dong,tanya_sop
+kiriman induk harus dilaporkan kemana,tanya_sop
+prosedur belanja bahan seperti apa,tanya_sop
+cara memanaskan lauk sisa gimana ya,tanya_sop
+kapan foto buku laporan harus dicek pak,tanya_sop
+gimana cara simpan lauk sisa,tanya_sop
+bu gimana cara simpan nasi,tanya_sop
+baa caro manyimpan ikan mentah,tanya_sop
+gimana cara simpan bumbu,tanya_sop
+da baa caro manyimpan sambal,tanya_sop
+bu baa caro manyimpan lauk sisa,tanya_sop
+aturan lauk sisa apa pak,tanya_sop
+pak sambal disimpan dimana,tanya_sop
+aturan lauk sisa apa?,tanya_sop
+baa caro manyimpan sambal,tanya_sop
+"min, cara memanaskan gulai lauak gimana",tanya_sop
+randang tahan berapa lama pak,tanya_sop
+permisi prosedur laporan yang salah seperti apa,tanya_sop
+kapan kiriman induk harus dicek ya,tanya_sop
+da aturan laporan harian apa,tanya_sop
+bu lauk sisa disimpan dimana,tanya_sop
+prosedur laporan harian seperti apa,tanya_sop
+cara catat kiriman induk gimana,tanya_sop
+cara catat laporan yang salah gimana yo,tanya_sop
+bumbu disimpan dimana,tanya_sop
+bu gimana cara simpan bumbu,tanya_sop
+kiriman induk harus dilaporkan kemana yo,tanya_sop
+ikan mentah bisa dipanaskan lagi ndak,tanya_sop
+ayam mentah boleh dijual besok pak,tanya_sop
+bu aturan laporan harian apa,tanya_sop
+"min, gulai ikan bisa dipanaskan lagi ndak",tanya_sop
+santan disimpan dimana yo,tanya_sop
+ayam gulai tahan berapa lama,tanya_sop
+prosedur foto buku laporan seperti apa pak,tanya_sop
+sambal boleh dijual besok yo,tanya_sop
+prosedur belanja bahan seperti apa?,tanya_sop
+baa caro manyimpan ayam mentah?,tanya_sop
+cab 1 kehabisan minyak goreng,lapor_masalah
+stok sawi tinggal sedikit,lapor_masalah
+ikan kiriman sudah bau ya,lapor_masalah
+saluran cuci piring macet,lapor_masalah
+santan yang dikirim kurang 4 kg min,lapor_masalah
+da santan habis,lapor_masalah
+freezer rusak yo,lapor_masalah
+freezer bermasalah di cabang 1,lapor_masalah
+kiriman ikan salah dong,lapor_masalah
+beras habis,lapor_masalah
+pak stok ayam tinggal sedikit,lapor_masalah
+"min, sawi yang dikirim kurang 6 kg",lapor_masalah
+panggangan patah,lapor_masalah
+kulkas rusak yo,lapor_masalah
+kulkas ndak bisa dipakai pak,lapor_masalah
+"maaf, stok ikan tinggal sedikit",lapor_masalah
+lampu dapur bermasalah di cab 1,lapor_masalah
+pompa air rusak ya,lapor_masalah
+mesin kasir ndak bisa dipakai dong,lapor_masalah
+bu exhaust mati dari siang,lapor_masalah
+"min, cabang 1 kehabisan sawi",lapor_masalah
+da minyak goreng yang dikirim kurang 1 kg,lapor_masalah
+kompor ndak bisa dipakai,lapor_masalah
+cabang kampung kehabisan gas pak,lapor_masalah
+kulkas mati dari tadi yo,lapor_masalah
+freezer rusak dong,lapor_masalah
+exhaust kami rusak lagi yo,lapor_masalah
+stok ikan tinggal sedikit dong,lapor_masalah
+mesin kasir rusak,lapor_masalah
+ayam alun tibo,lapor_masalah
+pompa air macet?,lapor_masalah
+atap dapur bocor,lapor_masalah
+bu cab 1 kehabisan cabe,lapor_masalah
+beras alun tibo,lapor_masalah
+meja makan bermasalah di cabang kampung,lapor_masalah
+ayam kiriman sudah bau ya,lapor_masalah
+pak kulkas mati dari tadi,lapor_masalah
+bu kiriman arang belum datang,lapor_masalah
+mesin kasir mati dari siang pak,lapor_masalah
+ikan kiriman sudah bau,lapor_masalah
+"min, cabang 2 kehabisan beras",lapor_masalah
+kompor rusak pak,lapor_masalah
+permisi arang alun tibo,lapor_masalah
+keran air kami rusak lagi,lapor_masalah
+ayam alun tibo ya,lapor_masalah
+kiriman arang belum datang?,lapor_masalah
+kulkas mati dari pagi,lapor_masalah
+ikan habis ya,lapor_masalah
+kiriman ayam belum datang,lapor_masalah
+bu santan habis,lapor_masalah
+"maaf, stok ayam tinggal sedikit",lapor_masalah
+santan kiriman sudah bau,lapor_masalah
+meja makan mati dari siang min,lapor_masalah
+cab 4 kehabisan sawi pak,lapor_masalah
+da ikan alun tibo,lapor_masalah
+kulkas bermasalah di cabang 3 ya,lapor_masalah
+"maaf, cab 4 kehabisan ayam",lapor_masalah
+cabang kampung kehabisan ikan min,lapor_masalah
+panggangan bermasalah di cab 4?,lapor_masalah
+blender bermasalah di cabang kampung pak,lapor_masalah
+ayam alun tibo min,lapor_masalah
+"min, keran air bocor",lapor_masalah
+sawi habis,lapor_masalah
+ayam yang dikirim kurang 2 kg?,lapor_masalah
+"maaf, rice cooker mati dari tadi",lapor_masalah
+lampu dapur kami rusak lagi pak,lapor_masalah
+saluran cuci piring macet min,lapor_masalah
+keran air ndak bisa dipakai,lapor_masalah
+permisi cabang 1 kehabisan ikan,lapor_masalah
+kiriman ikan salah,lapor_masalah
+"maaf, ayam kiriman sudah bau",lapor_masalah
+ayam kiriman sudah bau dong,lapor_masalah
+"min, atap dapur bocor",lapor_masalah
+cabe habis,lapor_masalah
+meja makan rusak,lapor_masalah
+"maaf, meja makan ndak bisa dipakai",lapor_masalah
+pompa air macet dong,lapor_masalah
+cabang 1 kehabisan minyak goreng,lapor_masalah
+rice cooker kami rusak lagi yo,lapor_masalah
+kipas bermasalah di cab 1,lapor_masalah
+lampu dapur rusak?,lapor_masalah
+blender kami rusak lagi yo,lapor_masalah
+stok minyak goreng tinggal sedikit,lapor_masalah
+kiriman bumbu salah,lapor_masalah
+bu stok santan tinggal sedikit,lapor_masalah
+blender mati dari pagi min,lapor_masalah
+minyak goreng habis,lapor_masalah
+bumbu alun tibo ya,lapor_masalah
+"min, exhaust keluar asap",lapor_masalah
+mesin kasir bermasalah di cab 1,lapor_masalah
+es batu habis,lapor_masalah
+ikan kiriman sudah bau?,lapor_masalah
+da freezer bermasalah di cabang 1,lapor_masalah
+ikan alun tibo min,lapor_masalah
+kiriman ayam salah,lapor_masalah
+beras yang dikirim kurang 1 kg,lapor_masalah
+lampu dapur bermasalah di cabang 2,lapor_masalah
+kiriman sawi belum datang dong,lapor_masalah
+arang habis,lapor_masalah
+keran air bermasalah di cabang kampung min,lapor_masalah
+"maaf, cabang 1 kehabisan cabe",lapor_masalah
+es batu yang dikirim kurang 1 kg,lapor_masalah
+stok ikan tinggal sedikit ya,lapor_masalah
+bu kiriman gas belum datang,lapor_masalah
+"maaf, blender mati dari siang",lapor_masalah
+cctv ndak bisa dipakai,lapor_masalah
+lampu dapur kami rusak lagi dong,lapor_masalah
+stok gas tinggal sedikit yo,lapor_masalah
+beras yang dikirim kurang 6 kg,lapor_masalah
+cabang 1 kehabisan ikan min,lapor_masalah
+da keran air bermasalah di cabang kampung,lapor_masalah
+"min, pompa air kami rusak lagi",lapor_masalah
+da panggangan bermasalah di cabang 1,lapor_masalah
+kipas ndak bisa dipakai,lapor_masalah
+minyak goreng habis min,lapor_masalah
+permisi kiriman bumbu salah,lapor_masalah
+mesin kasir kami rusak lagi,lapor_masalah
+rice cooker rusak min,lapor_masalah
+bu lampu dapur ndak bisa dipakai,lapor_masalah
+cabang kampung kehabisan ikan,lapor_masalah
+ceritakan lelucon tentang sekolah,di_luar_topik
+bantu kerjakan PR matematika?,di_luar_topik
+harga baju sekarang berapa,di_luar_topik
+jalan ke Pariaman macet ndak ya,di_luar_topik
+mau jual lagu bekas ya,di_luar_topik
+ceritakan lelucon tentang kucing,di_luar_topik
+jalan ke pantai Padang macet ndak ya,di_luar_topik
+halo bro,di_luar_topik
+harga kos sekarang berapa?,di_luar_topik
+jarak ke Bukittinggi berapa km?,di_luar_topik
+mau jual film bekas ya,di_luar_topik
+apa kabar uni,di_luar_topik
+lagi sibuk apa kak dong,di_luar_topik
+harga film sekarang berapa ya,di_luar_topik
+bilo bang pai ka Pariaman,di_luar_topik
+lagi sibuk apa bro dong,di_luar_topik
+bilo bro pai ka pantai Padang,di_luar_topik
+bantu kerjakan PR matematika,di_luar_topik
+apa kabar bang,di_luar_topik
+bantu kerjakan PR fisika dong,di_luar_topik
+jarak ke bandara berapa km,di_luar_topik
+bilo bro pai ka Pariaman?,di_luar_topik
+jarak ke Bukittinggi berapa km ya,di_luar_topik
+ceritakan lelucon tentang kantor,di_luar_topik
+ceritakan lelucon tentang sekolah?,di_luar_topik
+lagi sibuk apa boss ya,di_luar_topik
+jalan ke Transmart macet ndak?,di_luar_topik
+apa kabar bang?,di_luar_topik
+lagi sibuk apa uda dong,di_luar_topik
+cuaca di Jakarta gimana?,di_luar_topik
+jarak ke bandara berapa km ya,di_luar_topik
+siapa juara motogp ya,di_luar_topik
+mau jual motor bekas,di_luar_topik
+pinjam uang dulu bro?,di_luar_topik
+siapa juara badminton dong,di_luar_topik
+pinjam uang dulu kak,di_luar_topik
+ado kos murah ndak dong,di_luar_topik
+harga pulsa sekarang berapa,di_luar_topik
+bilo bang pai ka Transmart ya,di_luar_topik
+jalan ke Bukittinggi macet ndak?,di_luar_topik
+bantu kerjakan PR bahasa inggris dong,di_luar_topik
+siapa juara motogp dong,di_luar_topik
+jarak ke bandara berapa km dong,di_luar_topik
+jalan ke Bukittinggi macet ndak,di_luar_topik
+jalan ke Jakarta macet ndak,di_luar_topik
+ado kos murah ndak,di_luar_topik
+ado laptop murah ndak dong,di_luar_topik
+apa kabar kak?,di_luar_topik
+pinjam uang dulu uni?,di_luar_topik
+mau jual laptop bekas,di_luar_topik
+lagi sibuk apa kak?,di_luar_topik
+harga laptop sekarang berapa?,di_luar_topik
+bilo boss pai ka pantai Padang?,di_luar_topik
+apa kabar boss,di_luar_topik
+cuaca di bandara gimana ya,di_luar_topik
+cuaca di Transmart gimana dong,di_luar_topik
+ado laptop murah ndak ya,di_luar_topik
+rekomendasi baju yang bagus dong,di_luar_topik
+halo boss dong,di_luar_topik
+ceritakan lelucon tentang kucing dong,di_luar_topik
+rekomendasi kos yang bagus ya,di_luar_topik
+lagi sibuk apa bang ya,di_luar_topik
+mau jual pulsa bekas,di_luar_topik
+jalan ke Pariaman macet ndak?,di_luar_topik
+rekomendasi film yang bagus?,di_luar_topik
+siapa juara motogp?,di_luar_topik
+harga kos sekarang berapa,di_luar_topik
+rekomendasi kos yang bagus,di_luar_topik
+ado kos murah ndak ya,di_luar_topik
+harga hp sekarang berapa ya,di_luar_topik
+harga sepatu sekarang berapa,di_luar_topik
+pinjam uang dulu uni,di_luar_topik
+mau jual film bekas dong,di_luar_topik
+ado hp murah ndak?,di_luar_topik
+rekomendasi hp yang bagus,di_luar_topik
+harga film sekarang berapa,di_luar_topik
+apa kabar uni dong,di_luar_topik
+cuaca di bandara gimana?,di_luar_topik
+ceritakan lelucon tentang kucing ya,di_luar_topik
+ceritakan lelucon tentang kantor dong,di_luar_topik
+cuaca di Bukittinggi gimana?,di_luar_topik
+jalan ke Solok macet ndak ya,di_luar_topik
+bilo uda pai ka Pariaman?,di_luar_topik
+pinjam uang dulu bang?,di_luar_topik
+harga motor sekarang berapa ya,di_luar_topik
+bantu kerjakan PR matematika dong,di_luar_topik
+cuaca di Pariaman gimana dong,di_luar_topik
+jalan ke bandara macet ndak,di_luar_topik
+lagi sibuk apa bang,di_luar_topik
+rekomendasi laptop yang bagus,di_luar_topik
+rekomendasi laptop yang bagus?,di_luar_topik
+jarak ke Bukittinggi berapa km dong,di_luar_topik
+harga kos sekarang berapa ya,di_luar_topik
+siapa juara liga inggris,di_luar_topik
+halo uda?,di_luar_topik
+ado hp murah ndak dong,di_luar_topik
+cuaca di Solok gimana,di_luar_topik
+halo uni ya,di_luar_topik
+lagi sibuk apa boss,di_luar_topik
+bilo bang pai ka pantai Padang,di_luar_topik
+bilo boss pai ka Solok,di_luar_topik
+lagi sibuk apa uda,di_luar_topik
+mau jual laptop bekas ya,di_luar_topik
+rekomendasi baju yang bagus,di_luar_topik
+cuaca di Bukittinggi gimana ya,di_luar_topik
+ado pulsa murah ndak,di_luar_topik
+apa kabar uda?,di_luar_topik
+rekomendasi sepatu yang bagus dong,di_luar_topik
+bantu kerjakan PR fisika,di_luar_topik
+harga baju sekarang berapa ya,di_luar_topik
+ceritakan lelucon tentang kucing?,di_luar_topik
+apa kabar kak,di_luar_topik
+jarak ke Pariaman berapa km dong,di_luar_topik
+halo boss,di_luar_topik
+mau jual sepatu bekas,di_luar_topik
+cuaca di Transmart gimana,di_luar_topik
+siapa juara badminton,di_luar_topik
+halo kak ya,di_luar_topik
+cuaca di Jakarta gimana dong,di_luar_topik
+cuaca di bandara gimana,di_luar_topik
