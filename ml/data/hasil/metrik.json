@@ -1,0 +1,100 @@
+{
+  "data_sintetis": true,
+  "hari_uji": 28,
+  "awal_uji": "2026-11-02",
+  "acuan": "permintaan",
+  "wape": [
+    {
+      "model": "Baseline (rata-rata 4 hari sama)",
+      "wape": 0.3327,
+      "wape_tidak_boleh_besok": 0.335,
+      "wape_boleh_besok": 0.3198
+    },
+    {
+      "model": "AutoETS",
+      "wape": 0.3076,
+      "wape_tidak_boleh_besok": 0.307,
+      "wape_boleh_besok": 0.3112
+    },
+    {
+      "model": "LightGBM (median)",
+      "wape": 0.2997,
+      "wape_tidak_boleh_besok": 0.2996,
+      "wape_boleh_besok": 0.2997
+    }
+  ],
+  "simulasi": [
+    {
+      "kebijakan": "Kebiasaan sekarang",
+      "porsi_dimasak": 23126,
+      "porsi_sisa": 5414,
+      "uang_terbuang": 39691500,
+      "porsi_kurang": 1639,
+      "untung_hilang": 15485000,
+      "total_rugi": 58063000
+    },
+    {
+      "kebijakan": "Masak = baseline",
+      "porsi_dimasak": 20334,
+      "porsi_sisa": 3707,
+      "uang_terbuang": 27101500,
+      "porsi_kurang": 2724,
+      "untung_hilang": 25500000,
+      "total_rugi": 54453500
+    },
+    {
+      "kebijakan": "Saran SiapMasak (hemat)",
+      "porsi_dimasak": 19619,
+      "porsi_sisa": 3033,
+      "uang_terbuang": 22272500,
+      "porsi_kurang": 2765,
+      "untung_hilang": 25742500,
+      "total_rugi": 49544500
+    },
+    {
+      "kebijakan": "Saran SiapMasak (seimbang)",
+      "porsi_dimasak": 20939,
+      "porsi_sisa": 3909,
+      "uang_terbuang": 23052000,
+      "porsi_kurang": 2321,
+      "untung_hilang": 21978500,
+      "total_rugi": 48606000
+    }
+  ],
+  "koreksi_jam_habis": {
+    "baris_habis": 347,
+    "wape_terjual_mentah": 0.2194,
+    "wape_setelah_koreksi": 0.0718
+  },
+  "kuantil_menu": {
+    "hemat": {
+      "rendang": 0.5,
+      "gulai_ikan": 0.5,
+      "gulai_ayam": 0.5,
+      "gulai_tunjang": 0.5,
+      "ayam_bakar": 0.5,
+      "ayam_goreng": 0.5,
+      "ikan_bakar": 0.5,
+      "ikan_goreng": 0.5,
+      "dendeng_balado": 0.5,
+      "telur_balado": 0.5,
+      "perkedel": 0.5,
+      "gulai_nangka": 0.5
+    },
+    "seimbang": {
+      "rendang": 0.8,
+      "gulai_ikan": 0.5,
+      "gulai_ayam": 0.5,
+      "gulai_tunjang": 0.5,
+      "ayam_bakar": 0.5,
+      "ayam_goreng": 0.5,
+      "ikan_bakar": 0.5,
+      "ikan_goreng": 0.5,
+      "dendeng_balado": 0.7,
+      "telur_balado": 0.6,
+      "perkedel": 0.6,
+      "gulai_nangka": 0.6
+    }
+  },
+  "detik": 450.5
+}

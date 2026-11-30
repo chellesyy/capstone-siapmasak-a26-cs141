@@ -1,0 +1,12 @@
+ipykernel==7.4.0
+lightgbm==4.7.0
+matplotlib==3.11.2
+nbconvert==7.17.2
+nbformat==5.11.1
+numpy==2.4.6
+pandas==2.3.3
+plotly==7.2.0
+pytest==9.2.0
+scikit-learn==1.9.1
+statsforecast==2.1.1
+streamlit==1.67.0
