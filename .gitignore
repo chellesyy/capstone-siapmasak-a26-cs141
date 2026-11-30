@@ -164,3 +164,13 @@ backend/.env
 backend/.env.test
 .env
 **/.env
+# Python dan model ML
+.venv*/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+**/model/
+*.keras
+*.h5
+*.pkl

@@ -1,0 +1,13 @@
+id,nama,harga_jual,modal_per_porsi,boleh_dijual_besok
+rendang,Rendang,25000,14000,True
+gulai_ikan,Gulai Ikan,22000,11000,False
+gulai_ayam,Gulai Ayam,20000,10000,False
+gulai_tunjang,Gulai Tunjang,25000,13000,False
+ayam_bakar,Ayam Bakar,22000,11000,False
+ayam_goreng,Ayam Goreng,20000,10000,False
+ikan_bakar,Ikan Bakar,28000,15000,False
+ikan_goreng,Ikan Goreng,25000,13000,False
+dendeng_balado,Dendeng Balado,28000,16000,True
+telur_balado,Telur Balado,8000,3500,False
+perkedel,Perkedel,4000,1500,False
+gulai_nangka,Gulai Nangka,6000,2500,False
