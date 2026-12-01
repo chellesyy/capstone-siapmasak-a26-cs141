@@ -8,6 +8,7 @@ export const api = {
   recommendations: (branchId, date) => data(client.get('/recommendations', { params: { branchId, date } })),
   reportExists: (branchId, date) => data(client.get('/reports', { params: { branchId, date } })),
   saveReport: (body) => data(client.post('/reports', body)),
+  parseReport: (body) => data(client.post('/reports/parse', body)),
   list: (resource) => data(client.get(`/${resource}`)),
   save: (resource, { id, ...body }) => data(id ? client.put(`/${resource}/${id}`, body) : client.post(`/${resource}`, body)),
 }

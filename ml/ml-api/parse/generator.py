@@ -23,6 +23,9 @@ KATA_SISA = ["sisa", "ssa", "sisah", "tinggal"]
 KATA_MASAK_BARU = ["dibuat", "produksi", "siapkan", "msak"]
 KATA_SISA_BARU = ["sisanya", "tersisa", "lebihnya", "sesa"]
 KATA_HABIS = ["habis", "hbs", "abis", "ludes"]
+KATA_LAKU = ["laku", "terjual", "lk", "keluar"]
+KATA_LAKU_BARU = ["laris", "trjual"]  # khusus uji_gaya_baru
+TIDAK_TAHU = ["??", "?", "-"]
 KATA_JAM = ["jam", "jm", "pkl", "pukul"]
 KATA_PORSI = ["porsi", "prs", "ptg", "bks"]
 KATA_OMZET = ["omzet", "omset", "omzet hari ini", "pendapatan", "penjualan", "total jual", "pemasukan"]
@@ -104,7 +107,8 @@ def _baris_menu(rng, menu_id, p_salah, gaya_baru=False):
     d = rng.randint(8, 45)
     habis = rng.random() < 0.25
     s = 0 if habis else rng.randint(0, max(1, d // 3))
-    item = {"menu_id": menu_id, "nama_asli": " ".join(tokenisasi_baris(nama)), "dimasak": d, "sisa": s, "jam_habis": None}
+    item = {"menu_id": menu_id, "nama_asli": " ".join(tokenisasi_baris(nama)), "dimasak": d, "sisa": s, "laku": None,
+            "jam_habis": None}
     M = P(nama, "MENU")
     km = rng.choice(KATA_MASAK_BARU if gaya_baru else KATA_MASAK)
     ks = rng.choice(KATA_SISA_BARU if gaya_baru else KATA_SISA)
@@ -123,7 +127,19 @@ def _baris_menu(rng, menu_id, p_salah, gaya_baru=False):
             return [M, P(str(d), "DIMASAK"), P(kh), P(teks_jam, "JAM")], item
         return [M, P(str(d), "DIMASAK"), P(kh), P(kj), P(teks_jam, "JAM")], item
 
-    pola = rng.choice(["t1", "t1", "t2", "t3", "t4", "t5"] + (["t6", "t6"] if gaya_baru else []))
+    pola = rng.choice(["t1", "t1", "t2", "t3", "t4", "t5", "t7", "t7", "t8", "t9"] + (["t6", "t6"] if gaya_baru else []))
+    kl = rng.choice(KATA_LAKU_BARU if gaya_baru else KATA_LAKU)
+    koma = lambda: [P(",", nempel=True)] if rng.random() < 0.7 else []  # noqa: E731
+    if pola == "t7":  # gaya form: "Rendang: masak 26, laku 23, sisa 3"
+        item["laku"] = d - s
+        return [M, P(":", nempel=True), P(km), P(str(d), "DIMASAK"), *koma(), P(kl), P(str(d - s), "LAKU"),
+                *koma(), P(ks), P(str(s), "SISA")], item
+    if pola == "t8":  # tanpa sisa: sisa dihitung dari masak - laku
+        item["laku"] = d - s
+        return [M, P(km), P(str(d), "DIMASAK"), *koma(), P(kl), P(str(d - s), "LAKU")], item
+    if pola == "t9":  # laku tidak diketahui pelapor
+        return [M, P(":", nempel=True), P(km), P(str(d), "DIMASAK"), *koma(), P(kl), P(rng.choice(TIDAK_TAHU)),
+                *koma(), P(ks), P(str(s), "SISA")], item
     if pola == "t1":
         return [M, P(km), P(str(d), "DIMASAK"), *porsi, P(ks), P(str(s), "SISA")], item
     if pola == "t2":
@@ -174,6 +190,7 @@ def _judul(rng, cabang, tanggal):
         f"laporan cab {cabang} {hari} {tanggal.day}/{tanggal.month}",
         f"lap cabang {cabang} tgl {tanggal.day}-{tanggal.month}-{tanggal.year}",
         "assalamualaikum pak, laporan hari ini",
+        "laporan tutup toko",
         f"laporan harian cabang {cabang}",
         f"cab {cabang} {hari}",
     ])
