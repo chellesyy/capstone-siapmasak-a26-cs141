@@ -39,7 +39,7 @@ async function bacaLaporan({ text, branchId, date }) {
   if (process.env.MOCK_ML === 'true') return { ...contohParse, tanggal: date };
   const url = `${(process.env.ML_API_URL || 'http://localhost:8000').replace(/\/$/, '')}/v1/parse`;
   try {
-    const { data } = await axios.post(url, { teks: text, cabang_id: nomorCabang(branchId), tanggal: date }, { timeout: 20000 });
+    const { data } = await axios.post(url, { teks: text, cabang_id: nomorCabang(branchId), tanggal: date }, { timeout: 60000 });
     return data;
   } catch (e) {
     const err = new Error('Model pembaca laporan tidak bisa dihubungi. Pastikan ml-api berjalan.');
