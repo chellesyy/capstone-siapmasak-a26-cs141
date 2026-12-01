@@ -7,12 +7,13 @@ Layanan model SiapMasak (FastAPI).
 | `POST /v1/parse` | Daniel | Teks laporan WA → JSON (model B: BiLSTM + CNN karakter, buatan tim) |
 | `POST /v1/parse-foto` | Daniel | Foto buku → teks (OCR Gemini, **Side Quest**) → model tim |
 | `POST /v1/forecast` | Fadilah | Saran porsi masak besok per menu (LightGBM kuantil) |
-| `POST /v1/intent`, `/v1/tanya` | Reins | Menyusul minggu 3 |
+| `POST /v1/intent` | Reins | Maksud pesan bot (BiLSTM intent, buatan tim) + slot menu, waktu, cabang |
+| `POST /v1/tanya` | Reins | Jawaban SOP: paragraf SOP paling mirip (TF-IDF, tanpa LLM) |
 
 ## Menjalankan
 
 ```bash
-cd ml-api
+cd ml/ml-api
 python -m venv .venv
 .venv\Scripts\activate          # Git Bash: source .venv/Scripts/activate
 pip install -r requirements.txt
@@ -40,6 +41,30 @@ python -m forecast.latih                       # butuh statsforecast (requiremen
 | `FORECAST_MODE` | `hemat` / `seimbang` | Bawaan mode saran masak |
 | `FORECAST_MODEL_DIR`, `FORECAST_SEED_DIR` | path | Lokasi model dan riwayat laporan (bawaan sudah benar) |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | | Untuk OCR foto (Side Quest) |
+| `INTENT_ENGINE` | `model` / `mock` | Mesin intent |
+| `INTENT_AMBANG` | `0.6` | Skor di bawah ini dianggap `di_luar_topik` |
+
+## Intent dan SOP (Reins)
+
+File di `intent/`:
+
+| File | Isi |
+| --- | --- |
+| `buat_data.py`, `bagi_data.py` | Membuat 750 kalimat **sintetis** dan membaginya 70/15/15 (latih, validasi, uji) |
+| `latih_intent.ipynb` | Melatih dan membandingkan model (bisa di Colab atau di laptop) |
+| `model_intent.keras`, `kosakata.json` | Model terlatih dan kosakatanya |
+| `model.py` | Memuat model dan menerapkan ambang 0,6 |
+| `slot.py` | Mengambil menu, waktu, dan cabang dari pertanyaan `tanya_angka` |
+| `sop.py`, `sop/*.md` | Mencari jawaban di dokumen SOP |
+
+Hasil (data **sintetis**, F1 macro):
+
+| Model | Validasi | Uji |
+| --- | --- | --- |
+| TF-IDF + Logistic Regression (baseline) | 0,982 | 0,938 |
+| **BiLSTM (ambang 0,6)** | **0,982** | **0,956** |
+
+`sop/contoh_sop.md` hanya **contoh buatan tim**. Ganti dengan SOP asli dari rumah makan.
 
 ## Hasil pembaca laporan (Daniel)
 

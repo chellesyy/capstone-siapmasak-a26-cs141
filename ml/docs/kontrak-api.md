@@ -129,6 +129,6 @@ Contoh `/rekap/terbuang`:
 | backend | `PORT`, `DATABASE_URL`, `JWT_SECRET`, `BOT_KEY`, `ML_API_URL`, `MOCK_ML`, `FRONTEND_URL` |
 | frontend | `VITE_API_URL`, `VITE_USE_MOCK` |
 | wa-bot | `PORT`, `WA_TOKEN`, `WA_PHONE_NUMBER_ID`, `WA_VERIFY_TOKEN`, `WA_APP_SECRET`, `GRAPH_VERSION`, `BACKEND_URL`, `BOT_KEY` |
-| ml-api | `PARSE_ENGINE`, `PARSE_VARIAN`, `FORECAST_MODE`, `GEMINI_API_KEY`, `GEMINI_MODEL` |
+| ml-api | `PARSE_ENGINE`, `PARSE_VARIAN`, `FORECAST_MODE`, `INTENT_ENGINE`, `INTENT_AMBANG`, `GEMINI_API_KEY`, `GEMINI_MODEL` |
 
 Nilai asli hanya di `.env` (tidak di-push). Yang di-push hanya `.env.example`.
