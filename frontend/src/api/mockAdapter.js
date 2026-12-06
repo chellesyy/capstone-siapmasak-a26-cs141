@@ -4,7 +4,7 @@ import menuSeed from '../mocks/menus.json'
 import branchSeed from '../mocks/branches.json'
 import reportSeed from '../mocks/reports.json'
 import { addDays, isoDate } from '../lib/format'
-import { recommend, summarize } from '../lib/logic'
+import { parseReport, recommend, summarize } from '../lib/logic'
 
 // In-memory database: changes last until the page is reloaded.
 const db = {
@@ -59,6 +59,8 @@ const routes = [
     }))
   }],
   ['get', /^\/reports$/, ({ params }) => ({ exists: !!find(params.branchId, params.date) })],
+  // Mode mock tidak memanggil model: dibaca dengan pembaca sederhana di lib/logic.js
+  ['post', /^\/reports\/parse$/, ({ body }) => parseReport(body.text, db.menus.filter((m) => m.active))],
   ['post', /^\/reports$/, ({ body }) => {
     const items = body.items.map((i) => { const m = db.menus.find((x) => x.id === i.menuId); return { ...i, price: m.price, cost: m.cost } })
     db.reports = db.reports.filter((r) => !(r.branchId === body.branchId && r.date === body.date))

@@ -70,11 +70,13 @@ Hasil (data **sintetis**, F1 macro):
 
 Semua data **sintetis** dari `parse/generator.py`. "Gaya baru" = kata kunci dan pola kalimat yang tidak pernah ada di data latih.
 
-| Model | Uji sintetis: field benar | Uji sulit (banyak salah ketik): field benar / laporan benar | Uji gaya baru: field benar / laporan benar |
+| Model | Uji sintetis: field / laporan benar | Uji sulit (banyak salah ketik): field / laporan benar | Uji gaya baru: field / laporan benar |
 | --- | --- | --- | --- |
-| A: aturan | 88,5% | 62,7% / 4,0% | 44,9% / 0,0% |
-| B: BiLSTM kata | 100% | 100% / 100% | 90,7% / 32,5% |
-| **B: BiLSTM + CNN karakter** | **100%** | **100% / 100%** | **92,6% / 35,5%** |
+| A: aturan | 87,0% / 29,0% | 61,2% / 3,5% | 39,7% / 0,0% |
+| B: BiLSTM kata | 99,9% / 99,0% | 99,9% / 99,0% | 91,9% / 35,0% |
+| **B: BiLSTM + CNN karakter** | **100% / 99,5%** | **100% / 100%** | **89,3% / 27,5%** |
+
+Model dilatih ulang 1 Des 2026 setelah ditambah label `LAKU` (format form "Rendang: masak 26, laku 23, sisa 3") dan menu Ayam Pop. Set uji gaya baru ikut berubah (memuat kata "laris"/"trjual" yang tidak ada di data latih), jadi angkanya tidak bisa dibandingkan langsung dengan versi sebelumnya (92,6% / 35,5%). Di gaya baru, varian tanpa CNN karakter sedikit lebih baik; dua-duanya masih lemah di gaya tulisan yang belum pernah dilihat.
 
 Hasil yang paling jujur nanti dari `data/uji_manusia.jsonl` (laporan yang ditulis teman, lihat `docs/minta-data-uji.md`).
 

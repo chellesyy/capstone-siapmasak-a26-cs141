@@ -34,8 +34,14 @@ export default function Tempel() {
     if (!date || date > isoDate()) return setMessage('Pilih tanggal laporan, tidak boleh di masa depan.')
     if (!text.trim()) return setMessage('Tempel teks laporan terlebih dahulu.')
     setMessage(''); setSaved(null); setBusy('read')
-    await new Promise((r) => setTimeout(r, 600))
-    const result = parseReport(text, activeMenus)
+    let result
+    try {
+      result = await api.parseReport({ branchId: branch, date, text })
+    } catch {
+      // ml-api atau backend tidak bisa dihubungi: pakai pembaca sederhana supaya pengguna tetap bisa bekerja
+      result = parseReport(text, activeMenus)
+      setMessage('Model pembaca sedang tidak tersedia, laporan dibaca dengan cara sederhana. Periksa setiap angka.')
+    }
     setBusy('')
     if (!result.rows.length) { setDraft(null); return setMessage('Tidak ada baris menu yang terbaca. Gunakan format: Nama menu: masak 20, laku 18, sisa 2') }
     setDraft(result)

@@ -33,6 +33,7 @@ class Item(BaseModel):
     nama_asli: str
     dimasak: int | None
     sisa: int | None
+    laku: int | None = Field(default=None, description="Porsi laku kalau ditulis; masak = laku + sisa")
     jam_habis: str | None
 
 

@@ -6,7 +6,7 @@ mengubah label jadi angka sama untuk semua model.
 from .menu import cari_menu
 from .normalisasi import NL, ke_angka, ke_jam, ke_jumlah
 
-JENIS = ["MENU", "DIMASAK", "SISA", "JAM", "OMZET", "BELANJA", "BAHAN", "JUMLAH", "SATUAN"]
+JENIS = ["MENU", "DIMASAK", "SISA", "JAM", "OMZET", "BELANJA", "BAHAN", "JUMLAH", "SATUAN", "LAKU"]
 DAFTAR_LABEL = ["O"] + [f"{p}-{j}" for j in JENIS for p in ("B", "I")]
 
 KATA_HABIS = {"habis", "hbs", "abis", "ludes"}
@@ -44,6 +44,15 @@ def _span_per_baris(tokens: list[str], labels: list[str]):
     return baris
 
 
+def _lengkapi_dari_laku(item: dict) -> None:
+    """masak = laku + sisa. Kalau salah satu tidak ditulis, hitung dari dua yang lain."""
+    d, s, l = item["dimasak"], item["sisa"], item["laku"]
+    if s is None and d is not None and l is not None and d >= l:
+        item["sisa"] = d - l
+    elif d is None and s is not None and l is not None:
+        item["dimasak"] = l + s
+
+
 def labels_ke_json(tokens, labels, tanggal=None, cabang_id=None, keyakinan=1.0) -> dict:
     hasil = {
         "tanggal": tanggal,
@@ -73,13 +82,14 @@ def labels_ke_json(tokens, labels, tanggal=None, cabang_id=None, keyakinan=1.0) 
                 continue
 
             if jenis == "MENU":
-                item = {"nama_asli": isi, "dimasak": None, "sisa": None, "jam_habis": None, "_baris": teks_baris}
+                item = {"nama_asli": isi, "dimasak": None, "sisa": None, "laku": None, "jam_habis": None,
+                        "_baris": teks_baris}
                 for k, v in tunda.items():
                     item[k] = v
                 tunda = {}
                 hasil["items"].append(item)
-            elif jenis in ("DIMASAK", "SISA", "JAM"):
-                kunci = {"DIMASAK": "dimasak", "SISA": "sisa", "JAM": "jam_habis"}[jenis]
+            elif jenis in ("DIMASAK", "SISA", "LAKU", "JAM"):
+                kunci = {"DIMASAK": "dimasak", "SISA": "sisa", "LAKU": "laku", "JAM": "jam_habis"}[jenis]
                 nilai = ke_jam(isi) if jenis == "JAM" else ke_angka(isi)
                 if item is not None and item.get(kunci) is None:
                     item[kunci] = nilai
@@ -101,16 +111,17 @@ def labels_ke_json(tokens, labels, tanggal=None, cabang_id=None, keyakinan=1.0) 
         if item["sisa"] is None and item.pop("_habis", False):
             item["sisa"] = 0
         item.pop("_habis", None)
+        _lengkapi_dari_laku(item)
         menu_id, _ = cari_menu(item["nama_asli"])
         baris_asli = item.pop("_baris")
-        if menu_id is None or (item["dimasak"] is None and item["sisa"] is None):
+        if menu_id is None or (item["dimasak"] is None and item["sisa"] is None and item["laku"] is None):
             if baris_asli not in hasil["tidak_terbaca"]:
                 hasil["tidak_terbaca"].append(baris_asli)
             continue
         lama = items.get(menu_id)
         baru = {"menu_id": menu_id, **item}
         if lama:  # menu sama muncul lagi: isi yang kosong dari yang lama
-            for k in ("dimasak", "sisa", "jam_habis"):
+            for k in ("dimasak", "sisa", "laku", "jam_habis"):
                 if baru[k] is None:
                     baru[k] = lama[k]
         items[menu_id] = baru

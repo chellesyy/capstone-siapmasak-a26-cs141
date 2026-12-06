@@ -80,7 +80,8 @@ def test_api_aturan(monkeypatch):
     monkeypatch.setenv("PARSE_ENGINE", "aturan")
     r = klien.post("/v1/parse", json=BODY)
     assert r.status_code == 200
-    assert r.json()["items"][0] == {"menu_id": "rendang", "nama_asli": "rendang", "dimasak": 30, "sisa": 4, "jam_habis": None}
+    assert r.json()["items"][0] == {"menu_id": "rendang", "nama_asli": "rendang", "dimasak": 30, "sisa": 4, "laku": None,
+                                        "jam_habis": None}
     assert r.json()["tanggal"] == "2026-11-23"
 
 
@@ -107,3 +108,19 @@ def test_api_foto_pakai_model_tim(monkeypatch):
 
 def test_api_tolak_data_salah():
     assert klien.post("/v1/parse", json={"teks": "", "cabang_id": 0, "tanggal": "kemarin"}).status_code == 422
+
+
+def test_laku_menghitung_sisa_dan_masak():
+    item = {"dimasak": 20, "sisa": None, "laku": 18}
+    from parse.pipeline import _lengkapi_dari_laku
+    _lengkapi_dari_laku(item)
+    assert item["sisa"] == 2
+    item = {"dimasak": None, "sisa": 3, "laku": 23}
+    _lengkapi_dari_laku(item)
+    assert item["dimasak"] == 26
+
+
+def test_alias_menu_dashboard():
+    assert cari_menu("rendang daging")[0] == "rendang"
+    assert cari_menu("gulai ikan kakap")[0] == "gulai_ikan"
+    assert cari_menu("ayam pop")[0] == "ayam_pop"
