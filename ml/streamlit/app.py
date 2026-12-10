@@ -70,7 +70,9 @@ if halaman == "Ringkasan data":
 **Cara data dibuat** (`data/generator_sintetis.py`):
 - Permintaan pembeli dibuat dulu: akhir pekan lebih ramai, awal/akhir bulan (gajian) lebih ramai,
   hari hujan lebih sepi, cabang kampung lebih kecil dengan hari pasar hari Kamis.
-- Porsi yang dimasak meniru **kebiasaan sekarang**: hampir sama setiap hari.
+- Pola tahunan (rentang 1 tahun): Ramadan siang sepi dan ramai jelang berbuka, Idul Fitri dan Idul Adha
+  jauh lebih sepi, libur nasional sepi di kota, musim hujan (Nov-Mar) lebih sering hujan. Besar efeknya = asumsi tim.
+- Porsi yang dimasak meniru **kebiasaan sekarang**: hampir sama setiap hari (hanya dikurangi saat Ramadan dan hari raya).
 - Kalau permintaan lebih besar dari yang dimasak, lauk habis. Jam habis dihitung dari pola ramai siang dan malam.
 - Uang terbuang = sisa x modal per porsi, hanya untuk menu yang tidak boleh dijual besok.
 """)
