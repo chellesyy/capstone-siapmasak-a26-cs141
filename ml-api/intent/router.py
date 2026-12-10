@@ -3,6 +3,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
+from rag import jawab
 
 router = APIRouter(prefix="/v1")
 
@@ -23,10 +24,7 @@ def intent(pesan: Pesan):
 
 @router.post("/tanya")
 def tanya(pesan: Pesan):
-    return {
-        "jawaban": "Gulai tidak boleh dijual besok. Sisa dicatat lalu dibuang.",
-        "sumber": ["sop_penyimpanan.md"],
-    }
+    return jawab(pesan.teks)
 
 
 # Dipakai saat router dijalankan sendiri, sebelum digabung ke main.py tim
