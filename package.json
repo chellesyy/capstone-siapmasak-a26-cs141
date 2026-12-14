@@ -1,0 +1,7 @@
+{
+  "name": "siapmasak-workspace",
+  "private": true,
+  "scripts": {
+    "dev": "node dev.cjs"
+  }
+}

@@ -30,9 +30,9 @@ def foto_ke_teks(gambar_base64: str, mime: str = "image/jpeg") -> str:
     except ImportError as e:
         raise OCRTidakTersedia("Paket google-genai belum terpasang: pip install google-genai") from e
 
-    klien = genai.Client(api_key=kunci)
-    hasil = klien.models.generate_content(
-        model=os.getenv("GEMINI_MODEL") or "gemini-2.5-flash",
-        contents=[types.Part.from_bytes(data=base64.b64decode(gambar_base64), mime_type=mime), PERINTAH_OCR],
-    )
+    with genai.Client(api_key=kunci, http_options=types.HttpOptions(timeout=60000)) as klien:
+        hasil = klien.models.generate_content(
+            model=os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite",
+            contents=[types.Part.from_bytes(data=base64.b64decode(gambar_base64), mime_type=mime), PERINTAH_OCR],
+        )
     return (hasil.text or "").strip()

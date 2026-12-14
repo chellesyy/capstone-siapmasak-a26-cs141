@@ -4,6 +4,22 @@ Sistem pencatatan laporan harian cabang, analisis *food waste* (rupiah terbuang)
 ## Struktur Repository
 - `backend/` — REST API v1 (Node.js, Express, PostgreSQL, Jest)
 
+## Jalankan layanan lokal dari root proyek
+
+Siapkan dependensi `frontend/`, `backend/`, dan virtual environment di `ml/ml-api/` satu kali. Pasang dependensi Python dari `ml/ml-api/requirements.txt` dan atur file `.env` lokal masing-masing layanan. Kemudian jalankan:
+
+```powershell
+npm run dev
+```
+
+Perintah ini menyalakan website, backend, dan ML API di port 5173, 3000, dan 8000. Buka `http://127.0.0.1:5173` untuk website dan `http://127.0.0.1:8000/docs` untuk Swagger ML API. Tekan `Ctrl+C` untuk menghentikan layanan yang dimulai oleh perintah tersebut.
+
+Frontend development masih memanggil beberapa rute dengan nama yang berbeda dari REST API v1. Gunakan `VITE_USE_MOCK=true` untuk demo UI mandiri selama tim menyelaraskan kontrak frontend dan backend.
+
+## OCR foto laporan
+
+Isi `GEMINI_API_KEY` di `ml/ml-api/.env`, lalu jalankan ulang ML API. Endpoint `POST /v1/parse-foto` menyalin tulisan pada foto dengan Gemini dan memproses hasilnya dengan pembaca laporan SiapMasak. Endpoint dapat dicoba dari Swagger dengan foto contoh. Unggahan foto laporan dari frontend perlu disambungkan oleh tim frontend/backend.
+
 ## Cara Menjalankan Backend Lokal
 1. Masuk ke folder backend:
    `cd backend`
