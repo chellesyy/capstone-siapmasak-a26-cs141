@@ -4,6 +4,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from rag import jawab
+from intent_model import klasifikasi
 
 router = APIRouter(prefix="/v1")
 
@@ -15,11 +16,7 @@ class Pesan(BaseModel):
 
 @router.post("/intent")
 def intent(pesan: Pesan):
-    return {
-        "intent": "tanya_angka",
-        "skor": 0.88,
-        "slot": {"menu_id": "rendang", "waktu": "kemarin", "cabang_id": None},
-    }
+    return klasifikasi(pesan.teks)
 
 
 @router.post("/tanya")
