@@ -1,0 +1,38 @@
+[
+ {
+  "id": "c1",
+  "name": "Cabang Pusat",
+  "code": "PST",
+  "address": "Jl. Merdeka No. 12",
+  "manager": "Bu Rina",
+  "closing": "21:00",
+  "active": true
+ },
+ {
+  "id": "c2",
+  "name": "Cabang Pasar Raya",
+  "code": "PSR",
+  "address": "Jl. Pasar Raya No. 8",
+  "manager": "Pak Dedi",
+  "closing": "20:00",
+  "active": true
+ },
+ {
+  "id": "c3",
+  "name": "Cabang Kampus",
+  "code": "KMP",
+  "address": "Jl. Kampus Barat No. 3",
+  "manager": "Bu Sari",
+  "closing": "21:00",
+  "active": true
+ },
+ {
+  "id": "c4",
+  "name": "Cabang Stasiun",
+  "code": "STS",
+  "address": "Jl. Stasiun No. 21",
+  "manager": "Pak Andi",
+  "closing": "22:00",
+  "active": true
+ }
+]
