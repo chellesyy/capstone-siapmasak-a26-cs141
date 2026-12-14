@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from rag import jawab
 from intent_model import klasifikasi
+from ringkasan import RekapMinggu, ringkas
 
 router = APIRouter(prefix="/v1")
 
@@ -13,6 +14,9 @@ class Pesan(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     teks: str = Field(min_length=1, examples=["sisa rendang kemarin berapa?"])
 
+@router.post("/ringkasan")
+def ringkasan(rekap: RekapMinggu):
+    return ringkas(rekap)
 
 @router.post("/intent")
 def intent(pesan: Pesan):

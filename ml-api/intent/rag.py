@@ -63,6 +63,8 @@ def jawab(pertanyaan):
             return {"jawaban": TIDAK_ADA, "sumber": []}
         konteks = "\n".join(f"- {d}" for d, _ in cocok)
         prompt = ("Jawab pertanyaan hanya dari dokumen SOP di bawah, singkat, dalam bahasa Indonesia. "
+                  "Anggap kata yang maknanya berdekatan (misalnya stok, sisa, sisa menu, laporan harian) "
+                  "sebagai topik yang sama dengan isi dokumen, selama dokumen memang membahas hal itu. "
                   "Jika jawabannya tidak ada di dokumen, jawab persis: " + TIDAK_ADA +
                   " Jika dokumen menyebut 'perlu dicek', katakan bahwa aturan itu belum dikonfirmasi pemilik.\n\n"
                   f"Dokumen:\n{konteks}\n\nPertanyaan: {pertanyaan}")
