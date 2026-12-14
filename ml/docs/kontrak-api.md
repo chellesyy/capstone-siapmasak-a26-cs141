@@ -44,6 +44,7 @@ Keluaran (format 1):
 ```
 
 - `tidak_terbaca`: baris yang gagal dibaca, supaya bot bisa bertanya ulang.
+- Setiap item juga punya `laku` (porsi laku kalau ditulis, selain itu `null`). Berlaku `dimasak = laku + sisa`: kalau satu tidak ditulis, model menghitungnya dari dua yang lain.
 - Field yang tidak ada di laporan bernilai `null`.
 - `POST /v1/parse-foto` (Side Quest) menerima `{"gambar_base64", "mime", "cabang_id", "tanggal"}`; keluaran format 1 ditambah `teks_ocr` (teks hasil salinan foto). `503` kalau OCR belum disiapkan.
 
@@ -89,6 +90,7 @@ Intent: `laporan`, `tanya_angka`, `tanya_sop`, `lapor_masalah`, `di_luar_topik`.
 | PUT | `/cabang/:id` | Ubah nama, jenis, nomor WA pelapor | Frontend |
 | GET, POST, PUT | `/menu`, `/menu/:id` | Data master menu | Frontend |
 | POST | `/laporan/draft` | Teks (atau foto, minggu 3) → format 1 + `laporan_id`, status `draft` | Bot, Frontend |
+| POST | `/reports/parse` | Teks laporan → baris siap diperiksa `{rows: [{label, menuId, cooked, sold, leftover}], skipped, confidence}`. Memanggil ml-api `/v1/parse`, `MOCK_ML=true` memakai contoh | Frontend (Tempel Laporan) |
 | POST | `/laporan/:id/konfirmasi` | Status jadi `final` | Bot, Frontend |
 | PUT | `/laporan/:id` | Perbaiki isi laporan | Frontend |
 | GET | `/laporan?cabang_id=&dari=&sampai=` | Riwayat laporan (dengan `items`) | Frontend |
@@ -129,6 +131,6 @@ Contoh `/rekap/terbuang`:
 | backend | `PORT`, `DATABASE_URL`, `JWT_SECRET`, `BOT_KEY`, `ML_API_URL`, `MOCK_ML`, `FRONTEND_URL` |
 | frontend | `VITE_API_URL`, `VITE_USE_MOCK` |
 | wa-bot | `PORT`, `WA_TOKEN`, `WA_PHONE_NUMBER_ID`, `WA_VERIFY_TOKEN`, `WA_APP_SECRET`, `GRAPH_VERSION`, `BACKEND_URL`, `BOT_KEY` |
-| ml-api | `PARSE_ENGINE`, `PARSE_VARIAN`, `FORECAST_MODE`, `GEMINI_API_KEY`, `GEMINI_MODEL` |
+| ml-api | `PARSE_ENGINE`, `PARSE_VARIAN`, `FORECAST_MODE`, `INTENT_ENGINE`, `INTENT_AMBANG`, `GEMINI_API_KEY`, `GEMINI_MODEL` |
 
 Nilai asli hanya di `.env` (tidak di-push). Yang di-push hanya `.env.example`.

@@ -51,3 +51,17 @@ def test_api_bilstm(monkeypatch):
     monkeypatch.setenv("PARSE_ENGINE", "bilstm")
     r = TestClient(app).post("/v1/parse", json={"teks": "gulai ikan 18 sisa 5", "cabang_id": 1, "tanggal": "2026-11-23"})
     assert r.status_code == 200 and r.json()["items"][0]["sisa"] == 5
+
+
+@pytest.mark.skipif(not ADA_MODEL, reason="model belum dilatih")
+def test_bilstm_format_dashboard():
+    """Contoh di halaman Tempel Laporan (frontend): masak, laku, sisa dengan titik dua dan koma."""
+    from parse.bilstm import parse_bilstm
+
+    h = parse_bilstm("Laporan tutup toko\nRendang Daging: masak 26, laku 23, sisa 3\n"
+                     "Gulai Ikan Kakap: masak 14, laku ??, sisa 2\nAyam Bakar: masak 20, laku 18")
+    item = {i["menu_id"]: i for i in h["items"]}
+    assert (item["rendang"]["dimasak"], item["rendang"]["laku"], item["rendang"]["sisa"]) == (26, 23, 3)
+    assert (item["gulai_ikan"]["dimasak"], item["gulai_ikan"]["laku"], item["gulai_ikan"]["sisa"]) == (14, None, 2)
+    assert item["ayam_bakar"]["sisa"] == 2  # dihitung dari masak - laku
+    assert h["tidak_terbaca"] == []

@@ -3,6 +3,22 @@ const router = express.Router();
 const db = require('../db');
 const auth = require('../middleware/auth');
 const { summarize } = require('../services/logic');
+const { bacaLaporan, hasilKeBaris } = require('../services/ml');
+
+// Teks laporan WA -> baris siap diperiksa di halaman Tempel Laporan (dibaca model ml-api).
+router.post('/parse', auth, async (req, res, next) => {
+  try {
+    const { branchId, date, text } = req.body || {};
+    if (!branchId || !date || !String(text || '').trim()) {
+      return res.status(400).json({ message: 'branchId, date, dan text wajib diisi.' });
+    }
+    const hasil = await bacaLaporan({ text, branchId, date });
+    const { rows: menus } = await db.query('SELECT id, name FROM menu WHERE active = TRUE');
+    res.json(hasilKeBaris(hasil, menus));
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.get('/', auth, async (req, res, next) => {
   try {

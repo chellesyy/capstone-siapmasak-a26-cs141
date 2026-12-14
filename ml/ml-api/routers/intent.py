@@ -1,0 +1,63 @@
+"""Endpoint /v1/intent dan /v1/tanya (bagian Reins).
+
+INTENT_ENGINE (variabel lingkungan):
+- model : BiLSTM intent dari latih_intent.ipynb (bawaan)
+- mock  : selalu membalas contoh dari kontrak (untuk tes tim lain)
+INTENT_AMBANG: skor minimum, di bawahnya pesan dianggap di_luar_topik (bawaan 0.6).
+"""
+import os
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+
+router = APIRouter(tags=["intent"])
+
+
+class Pesan(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    teks: str = Field(min_length=1, examples=["sisa rendang kmrn brp di cab 2"])
+
+
+class Slot(BaseModel):
+    menu_id: str | None
+    waktu: str | None
+    cabang_id: int | None
+
+
+class IntentOut(BaseModel):
+    intent: str
+    skor: float
+    slot: Slot | None = Field(description="Hanya diisi untuk intent tanya_angka")
+
+
+class TanyaOut(BaseModel):
+    jawaban: str
+    sumber: list[str]
+
+
+@router.post("/intent", response_model=IntentOut, summary="Kenali maksud pesan")
+def intent(pesan: Pesan):
+    from intent.slot import cari_slot
+
+    if os.getenv("INTENT_ENGINE", "model") == "mock":
+        return {"intent": "tanya_angka", "skor": 0.88,
+                "slot": {"menu_id": "rendang", "waktu": "kemarin", "cabang_id": None}}
+    from intent.model import muat_pembaca  # TensorFlow hanya dimuat kalau dipakai
+
+    try:
+        nama, skor = muat_pembaca().tebak(pesan.teks)
+    except FileNotFoundError as e:
+        raise HTTPException(503, str(e)) from e
+    slot = cari_slot(pesan.teks) if nama == "tanya_angka" else None
+    return {"intent": nama, "skor": round(skor, 3), "slot": slot}
+
+
+@router.post("/tanya", response_model=TanyaOut, summary="Jawab pertanyaan SOP")
+def tanya(pesan: Pesan):
+    from intent.sop import muat_pencari
+
+    try:
+        hasil = muat_pencari().jawab(pesan.teks)
+    except FileNotFoundError as e:
+        raise HTTPException(503, str(e)) from e
+    return {"jawaban": hasil["jawaban"], "sumber": hasil["sumber"]}

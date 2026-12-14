@@ -1,0 +1,113 @@
+teks,intent,is_sintetis
+cek sisa ayam goreng kemarin ya,tanya_angka,True
+"cabang 3 tutup, randang dimasak 25, tinggal 2. uang masuk 0,8jt. ayam gulai msk 12 ssa 4",laporan,True
+omzet cabang 2 minggu ini brp,tanya_angka,True
+besok hujan ndak,di_luar_topik,True
+baa caro manyimpan ikan mentah?,tanya_sop,True
+prosedur belanja bahan seperti apa?,tanya_sop,True
+santan disimpan dimana,tanya_sop,True
+"laporan cabang 1 gulai ikan dimasak 22, tinggal 9. beli cabe 75.000. gulai ikan dimasak 28, tinggal 4",laporan,True
+halo bro,di_luar_topik,True
+pak sambal disimpan dimana,tanya_sop,True
+cctv ndak bisa dipakai,lapor_masalah,True
+"min, bumbu disimpan dimana",tanya_sop,True
+belanja cabe sama bawang minggu ini total brp,tanya_angka,True
+"min, uang terbuang cabang 2 hr ini",tanya_angka,True
+transmart buka jam berapa,di_luar_topik,True
+"belanja santan 170ribu. omset 3,9jt. rndg masak 17 abih. randang dimasak 24, tinggal 4",laporan,True
+cara catat laporan yang salah gimana yo,tanya_sop,True
+berapo kg ikan dikirim induk minggu ini,tanya_angka,True
+lampu dapur kami rusak lagi pak,lapor_masalah,True
+apa kabar uni,di_luar_topik,True
+cek sisa ayam goreng bulan ini min,tanya_angka,True
+prosedur laporan harian seperti apa,tanya_sop,True
+"laporan cabang 1 ayam goreng masak 14 abih, gulai lauak masak 30 abih, uang masuk 1.200.000",laporan,True
+"maaf, uang terbuang cab 4 kini",tanya_angka,True
+ayam gulai kalau basi diapakan,tanya_sop,True
+"laporan ayam bakar masak 34 sisa 4, omzet 2,9jt, ayam gulai masak 40 abih",laporan,True
+"malam pak, gulai lauak masak 15 sisa 6 gulai lauak msk 12 ssa 2",laporan,True
+jam berapa ayam gulai habis bulan ini yo,tanya_angka,True
+induk kirim daging 5kg. dendeng masak 14 sisa 6,laporan,True
+atap dapur bocor,lapor_masalah,True
+ayam mentah boleh dijual besok ya,tanya_sop,True
+harga sepatu sekarang berapa,di_luar_topik,True
+beli cabai 145rb ayam bakar masak 20 sisa 3 uang masuk 1700000,laporan,True
+lampu dapur bermasalah di cabang 2,lapor_masalah,True
+"laporan cabang 2 rndg dimasak 19, tinggal 4. ayam bakar 31 porsi habis jam 20",laporan,True
+arang habis,lapor_masalah,True
+"lapor pak, ayam goreng msk 32 ssa 3 gulai ikan msk 19 ssa 5 omset 3.400.000",laporan,True
+kulkas rusak yo,lapor_masalah,True
+pak prosedur foto buku laporan seperti apa,tanya_sop,True
+"min, keran air bocor",lapor_masalah,True
+"cabang kampung tutup, gulai lauak 13 porsi habis jam 17, omzet 3,2jt, ayam bakar msk 37 ssa 7, beli cabai 30rb",laporan,True
+da santan habis,lapor_masalah,True
+permisi total belanja bulan ini berapa,tanya_angka,True
+"min, cabang 1 kehabisan sawi",lapor_masalah,True
+"ayam bakar msk 18 ssa 0, ayam gulai msk 16 ssa 4",laporan,True
+mau jual pulsa bekas,di_luar_topik,True
+menu paling banyak sisa tadi apa?,tanya_angka,True
+"malam pak, ayam gulai dimasak 17, tinggal 2 omzet 4400000",laporan,True
+"cabang kampung tutup, ayam goreng 40 porsi habis jam 19, belanja santan 35rb, ayam goreng dimasak 27, tinggal 2",laporan,True
+apa kabar bang,di_luar_topik,True
+rekap cabang 2 minggu ini min,tanya_angka,True
+"min, bumbu buliah dijua isuak ndak",tanya_sop,True
+jarak ke Bukittinggi berapa km ya,di_luar_topik,True
+bara omzet kadai hari ko,tanya_angka,True
+ayam goreng laku bara porsi patang,tanya_angka,True
+lagi sibuk apa bang ya,di_luar_topik,True
+cuaca di Solok gimana,di_luar_topik,True
+cara catat lauk sisa gimana ya,tanya_sop,True
+rekomendasi baju yang bagus dong,di_luar_topik,True
+sisa ikan bakar kemarin berapo ya,tanya_angka,True
+foto buku laporan harus dilaporkan kemana,tanya_sop,True
+kompor rusak pak,lapor_masalah,True
+"malam pak, omzet 1300000, rndg 10 porsi habis jam 20",laporan,True
+aturan menu yang habis apa dong,tanya_sop,True
+"min, atap dapur bocor",lapor_masalah,True
+cek sisa aym bakar kemarin,tanya_angka,True
+laporan beli daun singkong 185.000 ayam bakar masak 27 abih omset 2600000 ikan bakar 31 porsi habis jam 18,laporan,True
+harga baju sekarang berapa ya,di_luar_topik,True
+"maaf, meja makan ndak bisa dipakai",lapor_masalah,True
+ayam kiriman induk kurang segar,lapor_masalah,True
+gas habis pak,lapor_masalah,True
+berapo sisa ayam goreng cab 1,tanya_angka,True
+omzet cab 1 kini bara,tanya_angka,True
+"maaf, cara memanaskan ikan mentah gimana",tanya_sop,True
+"pendapatan malam ini 2.150.000, belanja bahan 320.000",laporan,True
+keran air bermasalah di cabang kampung min,lapor_masalah,True
+aturan menu yang habis apa min,tanya_sop,True
+harga hp sekarang berapa ya,di_luar_topik,True
+"maaf, ayam goreng laku bara porsi hari ini",tanya_angka,True
+laporan harian dikirim sebelum atau sesudah tutup,tanya_sop,True
+pinjam uang,di_luar_topik,True
+kulkas bermasalah di cabang 3 ya,lapor_masalah,True
+mesin kasir rusak,lapor_masalah,True
+jam berapa rendang habis kemarin,tanya_angka,True
+mau jual film bekas dong,di_luar_topik,True
+"malam pak, aym bakar dimasak 12, tinggal 1. omset 4.100.000. ayam goreng dimasak 33, tinggal 7",laporan,True
+boleh gak kirim foto buku sebagai laporan,tanya_sop,True
+bilo uda pai ka Pariaman?,di_luar_topik,True
+"beli sawi 30rb bawang 50rb cabe 80rb, omzet 2,7jt",laporan,True
+aturan buang makanan sisa,tanya_sop,True
+lagi sibuk apa uda dong,di_luar_topik,True
+bilo bang pai ka pantai Padang,di_luar_topik,True
+cabang 1 kehabisan minyak goreng,lapor_masalah,True
+lauk apa aja yg boleh dijual lagi besok,tanya_sop,True
+kipas ndak bisa dipakai,lapor_masalah,True
+"min, cabang 2 kehabisan beras",lapor_masalah,True
+"randang dimasak 31, tinggal 4. ayam bakar masak 12 sisa 9. kiriman induk ikan 6 kg",laporan,True
+bu berapa sisa ikan bakar cab 1,tanya_angka,True
+rendang masak 25 ndak ado nan mambali,laporan,True
+santan disimpan dimana yo,tanya_sop,True
+cuaca di Jakarta gimana?,di_luar_topik,True
+halo boss dong,di_luar_topik,True
+lihat rekap hari ini,tanya_angka,True
+freezer ikan ndak dingin,lapor_masalah,True
+freezer rusak yo,lapor_masalah,True
+ayam alun tibo ya,lapor_masalah,True
+gimana cara simpan nasi yo,tanya_sop,True
+"lapor pak, dendeng masak 15 sisa 2",laporan,True
+pendapatan hr ini berapa,tanya_angka,True
+bumbu boleh dijual besok pak,tanya_sop,True
+rekomendasi kos yang bagus ya,di_luar_topik,True
+jarak ke bandara berapa km,di_luar_topik,True
