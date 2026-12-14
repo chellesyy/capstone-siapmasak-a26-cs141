@@ -14,7 +14,7 @@ npm run dev
 
 Perintah ini menyalakan website, backend, dan ML API di port 5173, 3000, dan 8000. Buka `http://127.0.0.1:5173` untuk website dan `http://127.0.0.1:8000/docs` untuk Swagger ML API. Tekan `Ctrl+C` untuk menghentikan layanan yang dimulai oleh perintah tersebut.
 
-Frontend development masih memanggil beberapa rute dengan nama yang berbeda dari REST API v1. Gunakan `VITE_USE_MOCK=true` untuk demo UI mandiri selama tim menyelaraskan kontrak frontend dan backend.
+Website memakai REST API `/api/v1` melalui proxy Vite dan membaca laporan operasional dari PostgreSQL. Jalankan `npm --prefix backend run migrate:web` sekali pada database yang sudah disiapkan. Migrasi menambah metadata web tanpa menghapus laporan. Ringkasan web hanya memakai laporan yang bertanda `is_sintetis = false`; laporan sintetis dan laporan lama yang belum mempunyai penanda tetap tersimpan.
 
 ## OCR foto laporan
 
@@ -33,11 +33,9 @@ Isi `GEMINI_API_KEY` di `ml/ml-api/.env`, lalu jalankan ulang ML API. Endpoint `
 5. Jalankan unit test:
    `npm test`
 
-## Kredensial & Akses Demo API
+## Akses API
 - **Base URL:** `http://localhost:3000/api/v1`
-- **Login Pemilik (`POST /auth/login`):**
-  - Email: `pemilik@siapmasak.id`
-  - Password: `demo123`
+- **Login pemilik (`POST /auth/login`):** gunakan akun pemilik yang sudah terdaftar di database.
 - **Header Bot WhatsApp:** `x-bot-key: kunci_bot_wa_siapmasak_2026`
 
 ## Daftar Endpoint Utama

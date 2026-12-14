@@ -47,7 +47,7 @@ const services = [
     directory: 'frontend',
     executable: process.execPath,
     args: ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', webPort, '--strictPort'],
-    env: { VITE_BACKEND_URL: apiURL, VITE_API_URL: apiURL + '/api/v1' },
+    env: { VITE_BACKEND_URL: apiURL, VITE_API_URL: '/api/v1' },
     url: webURL,
     isReady: async (response) => (await response.text()).includes('<title>SiapMasak'),
     dependency: 'frontend/node_modules/vite/bin/vite.js',

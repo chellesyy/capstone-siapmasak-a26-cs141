@@ -18,7 +18,7 @@ router.post('/', pemilikAtauBot, async (req, res, next) => {
       if (menuId) {
         const { rows } = await db.query(
           `SELECT li.sisa, m.nama, TO_CHAR(l.tanggal, 'YYYY-MM-DD') AS tanggal FROM laporan l JOIN laporan_item li ON li.laporan_id = l.id JOIN menu m ON m.id = li.menu_id
-           WHERE l.cabang_id = $1 AND li.menu_id = $2 AND l.status = 'final' ORDER BY l.tanggal DESC LIMIT 1`, [targetCabang, menuId]);
+           WHERE l.cabang_id = $1 AND li.menu_id = $2 AND l.status = 'final' AND l.is_sintetis IS FALSE ORDER BY l.tanggal DESC LIMIT 1`, [targetCabang, menuId]);
         if (rows[0]) return res.json({ jawaban: `Sisa ${rows[0].nama} terakhir (${rows[0].tanggal}) di Cabang ${targetCabang}: ${rows[0].sisa} porsi.` });
       }
       return res.json({ jawaban: `Data untuk pertanyaan tersebut belum tersedia di Cabang ${targetCabang}.` });

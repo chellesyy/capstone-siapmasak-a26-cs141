@@ -5,8 +5,7 @@
     npm test
     npm run build
 
-Akun demo: zakrimal@siapmasak.id / demo1234 (tombol "Isi akun demo").
-`VITE_USE_MOCK=true` memakai `src/api/mockAdapter.js` dan JSON di `src/mocks/`. Perubahan disimpan di localStorage (`sm.mockdb`); hapus kunci itu untuk mengembalikan data contoh.
+Masuk dengan akun yang terdaftar di PostgreSQL. Website memakai API v1. Jalankan migrasi metadata web dari panduan README di root proyek sebelum menghubungkan database.
 
 ## Struktur
 - `tailwind.config.js`, `src/index.css`: token warna, tipografi, radius, bayangan, field, kartu
@@ -15,12 +14,13 @@ Akun demo: zakrimal@siapmasak.id / demo1234 (tombol "Isi akun demo").
 - `src/api`: semua panggilan jaringan
 - `src/lib/logic.js`: aturan bisnis
 
-## Asumsi (ganti sesuai aplikasi asli)
-Endpoint: POST /auth/login; GET /dashboard?date; GET /analytics?days&branchId; GET /recommendations?branchId&date;
-GET dan POST /reports; GET, POST, PUT /menus dan /branches.
+## Kontrak API
 
-- Nilai terbuang = sisa x modal; omzet = laku x harga.
-- Rekomendasi = rata-rata laku dari maksimal 7 laporan sebelum tanggal; min/maks = rentangnya.
-- Laporan valid bila laku + sisa = masak. Satu laporan per cabang per tanggal (yang baru menggantikan).
-- "Baca Laporan" memakai pembaca pola teks lokal (`parseReport`), bukan AI.
-- Login mock; sesi disimpan di localStorage. Hosting perlu rewrite SPA ke index.html.
+Semua rute menggunakan prefix `/api/v1`.
+
+- `POST /auth/login`, `PUT /auth/email`, dan `PUT /auth/password` untuk akun.
+- `GET /dashboard`, `GET /analytics`, dan `GET /branches/:id/monitoring` untuk rekap data operasional.
+- `GET /recommendations` menghitung rata-rata porsi terjual dari maksimal tujuh laporan terverifikasi sebelum tanggal yang dipilih.
+- `POST /reports/parse` memakai ML API, `GET /reports` memeriksa laporan yang ada, dan `POST /reports` menyimpan laporan setelah konfirmasi.
+- `GET`, `POST`, dan `PUT` pada `/menus` dan `/branches` mengatur data master. Rute `/:id/image` menerima gambar JPG, PNG, atau WebP, maksimal 3 MB.
+- Hosting perlu rewrite SPA ke `index.html`.

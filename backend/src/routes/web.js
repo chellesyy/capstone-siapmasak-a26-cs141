@@ -1,0 +1,209 @@
+const express = require('express');
+const Joi = require('joi');
+const { pemilik } = require('../middleware/auth');
+const store = require('../services/webStore');
+const stats = require('../services/webStats');
+const ml = require('../services/mlClient');
+
+const router = express.Router();
+router.use(pemilik);
+
+const date = Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).custom((value, helpers) => {
+  const time = new Date(value);
+  return Number.isNaN(time.getTime()) || time.toISOString().slice(0, 10) !== value ? helpers.error('date.format') : value;
+}).messages({ 'string.pattern.base': 'Tanggal harus berformat YYYY-MM-DD.', 'date.format': 'Tanggal tidak valid.' });
+const id = Joi.string().trim().max(120);
+const rangeQuery = Joi.object({ from: date, to: date });
+const reportKey = { branchId: id.required(), date: date.required() };
+const branchInput = Joi.object({
+  name: Joi.string().trim().min(2).max(180),
+  code: Joi.string().trim().uppercase().pattern(/^[A-Z]{2,4}$/),
+  address: Joi.string().trim().max(500).allow(''),
+  manager: Joi.string().trim().max(180).allow(''),
+  closing: Joi.string().pattern(/^([01]\d|2[0-3]):[0-5]\d$/),
+  active: Joi.boolean(),
+});
+const menuInput = Joi.object({
+  name: Joi.string().trim().min(2).max(180),
+  price: Joi.number().integer().min(1).max(100000000),
+  cost: Joi.number().integer().min(1).max(100000000),
+  category: Joi.string().trim().max(50),
+  active: Joi.boolean(),
+  canResell: Joi.boolean(),
+});
+const reportInput = Joi.object({
+  ...reportKey,
+  replace: Joi.boolean().default(false),
+  items: Joi.array().items(Joi.object({
+    menuId: id.required(),
+    cooked: Joi.number().integer().min(0).max(100000).required(),
+    sold: Joi.number().integer().min(0).max(100000).required(),
+    leftover: Joi.number().integer().min(0).max(100000).required(),
+  }).required()).min(1).max(100).unique('menuId').required(),
+});
+const photoTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const photo = express.raw({ type: photoTypes, limit: '3mb' });
+
+function fail(status, message) {
+  throw Object.assign(new Error(message), { status });
+}
+
+function validate(schema, input) {
+  const { error, value } = schema.validate(input);
+  if (error) fail(400, error.message);
+  return value;
+}
+
+function handle(fn) {
+  return async (req, res, next) => {
+    try {
+      await fn(req, res);
+    } catch (err) {
+      if (err.code === '23505') return res.status(409).json({ message: 'Kode atau akun sudah digunakan.' });
+      next(err);
+    }
+  };
+}
+
+async function requireBranch(branchId) {
+  const [branch] = await store.branches(branchId);
+  if (!branch) fail(404, 'Cabang tidak ditemukan.');
+  return branch;
+}
+
+function validImage(buffer, mime) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return false;
+  if (mime === 'image/jpeg') return buffer.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]));
+  if (mime === 'image/png') return buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  return mime === 'image/webp' && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP';
+}
+
+for (const resource of ['branches', 'menus']) {
+  router.post('/' + resource + '/:id/image', photo, handle(async (req, res) => {
+    const mime = req.is(photoTypes);
+    if (!validImage(req.body, mime)) fail(415, 'Pilih gambar JPG, PNG, atau WebP yang valid.');
+    const entry = await store.setImage(resource, req.params.id, 'data:' + mime + ';base64,' + req.body.toString('base64'));
+    if (!entry) fail(404, 'Data tidak ditemukan.');
+    res.json(entry);
+  }));
+  router.delete('/' + resource + '/:id/image', handle(async (req, res) => {
+    const entry = await store.setImage(resource, req.params.id, null);
+    if (!entry) fail(404, 'Data tidak ditemukan.');
+    res.json(entry);
+  }));
+}
+
+router.get('/branches', handle(async (_req, res) => res.json(await store.branches())));
+router.post('/branches', handle(async (req, res) => {
+  const value = validate(branchInput.fork(['name', 'code'], (field) => field.required()), req.body);
+  res.status(201).json(await store.saveBranch(null, { address: '', manager: '', closing: '21:00', active: true, ...value }));
+}));
+router.put('/branches/:id', handle(async (req, res) => {
+  const current = await requireBranch(req.params.id);
+  const values = validate(branchInput.min(1), req.body);
+  const updated = await store.saveBranch(req.params.id, { ...current, ...values });
+  if (!updated) fail(404, 'Cabang tidak ditemukan.');
+  res.json(updated);
+}));
+router.get('/branches/:id/monitoring', handle(async (req, res) => {
+  const { from = stats.today(), to = from } = validate(rangeQuery, req.query);
+  if (from > to || to > stats.today() || Date.parse(to) - Date.parse(from) >= 366 * 86400000) {
+    fail(400, 'Pilih rentang sampai hari ini, maksimal 366 hari.');
+  }
+  const branch = await requireBranch(req.params.id);
+  res.json(stats.monitoring(branch, await store.reports(from, to, branch.id), from, to));
+}));
+
+router.get('/menus', handle(async (_req, res) => res.json(await store.menus())));
+router.post('/menus', handle(async (req, res) => {
+  const value = validate(menuInput.fork(['name', 'price', 'cost', 'category'], (field) => field.required()), req.body);
+  if (value.cost > value.price) fail(400, 'Modal tidak boleh melebihi harga jual.');
+  res.status(201).json(await store.saveMenu(null, { active: true, canResell: false, ...value }));
+}));
+router.put('/menus/:id', handle(async (req, res) => {
+  const [current] = await store.menus(req.params.id);
+  if (!current) fail(404, 'Menu tidak ditemukan.');
+  const value = { ...current, ...validate(menuInput.min(1), req.body) };
+  if (value.cost > value.price) fail(400, 'Modal tidak boleh melebihi harga jual.');
+  const updated = await store.saveMenu(req.params.id, value);
+  if (!updated) fail(404, 'Menu tidak ditemukan.');
+  res.json(updated);
+}));
+router.delete('/menus/:id', handle(async (req, res) => {
+  const menu = await store.archiveMenu(req.params.id);
+  if (!menu) {
+    const [current] = await store.menus(req.params.id);
+    if (!current) fail(404, 'Menu tidak ditemukan.');
+    fail(409, 'Nonaktifkan menu sebelum mengarsipkan.');
+  }
+  res.json({ ...menu, mode: 'archived' });
+}));
+
+router.get('/dashboard', handle(async (req, res) => {
+  const { date: target = stats.today() } = validate(Joi.object({ date }), req.query);
+  const [branches, reports] = await Promise.all([store.branches(), store.reports(stats.addDays(target, -6), target)]);
+  res.json(stats.dashboard(branches, reports, target));
+}));
+router.get('/analytics', handle(async (req, res) => {
+  const { days, branchId } = validate(Joi.object({ days: Joi.number().integer().min(1).max(366).default(7), branchId: id }), req.query);
+  const to = stats.today(), from = stats.addDays(to, 1 - days);
+  res.json(stats.analytics(await store.reports(from, to, branchId), from, to));
+}));
+router.get('/recommendations', handle(async (req, res) => {
+  const { branchId, date: target } = validate(Joi.object(reportKey), req.query);
+  await requireBranch(branchId);
+  const [menus, reports] = await Promise.all([store.menus(), store.reports('1900-01-01', stats.addDays(target, -1), branchId)]);
+  res.json(stats.recommendations(menus, reports));
+}));
+
+router.get('/reports', handle(async (req, res) => {
+  const { branchId, date: target } = validate(Joi.object(reportKey), req.query);
+  res.json({ exists: await store.reportExists(branchId, target) });
+}));
+
+router.post('/reports/parse', handle(async (req, res) => {
+  const { branchId, date: target, text } = validate(Joi.object({
+    ...reportKey, text: Joi.string().trim().min(1).max(12000).required(),
+  }), req.body);
+  const branch = await requireBranch(branchId);
+  if (!branch.active) fail(409, 'Cabang sudah nonaktif.');
+  const number = /^c?\d+$/.test(branchId) ? Number(branchId.replace(/^c/, '')) : 1;
+  const [result, menus] = await Promise.all([
+    ml.parse({ teks: text, cabang_id: number > 0 ? number : 1, tanggal: target }),
+    store.menus(),
+  ]);
+  const active = menus.filter((menu) => menu.active);
+  const norm = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const count = (value) => Number.isInteger(value) && value >= 0 ? value : '';
+  const rows = result.items.map((item) => {
+    let menuId = '';
+    for (const key of [norm(item.nama_asli), norm(item.menu_id)].filter(Boolean)) {
+      const exact = active.filter((menu) => norm(menu.id) === key || norm(menu.name) === key);
+      const matches = exact.length ? exact : active.filter((menu) => key.length > 3 && norm(menu.name).startsWith(key));
+      if (matches.length === 1) { menuId = matches[0].id; break; }
+    }
+    const cooked = count(item.dimasak), leftover = count(item.sisa);
+    const sold = count(item.laku) === '' && cooked !== '' && leftover !== '' && cooked >= leftover ? cooked - leftover : count(item.laku);
+    return { label: item.nama_asli || item.menu_id, menuId, cooked, sold, leftover };
+  });
+  res.json({ rows, skipped: result.tidak_terbaca || [] });
+}));
+
+router.post('/reports', handle(async (req, res) => {
+  const value = validate(reportInput, req.body);
+  if (value.date > stats.today()) fail(400, 'Tanggal laporan tidak boleh di masa depan.');
+  const [branch, allMenus] = await Promise.all([requireBranch(value.branchId), store.menus()]);
+  if (!branch.active) fail(409, 'Cabang sudah nonaktif.');
+  const menus = new Map(allMenus.filter((menu) => menu.active).map((menu) => [menu.id, menu]));
+  const items = value.items.map((item) => {
+    const menu = menus.get(item.menuId);
+    if (!menu) fail(400, 'Ada menu pada laporan yang tidak aktif atau tidak ditemukan.');
+    if (item.sold + item.leftover !== item.cooked) fail(400, 'Porsi laku ditambah sisa harus sama dengan porsi masak.');
+    return { ...item, price: menu.price, cost: menu.canResell ? 0 : menu.cost, rawCost: menu.cost };
+  });
+  const totals = stats.summarize(items);
+  await store.saveReport({ ...value, items }, totals);
+  res.json(totals);
+}));
+
+module.exports = router;

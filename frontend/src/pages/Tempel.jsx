@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, CheckCircle2, FileText, Loader2, Plus, ScanText, Trash2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Loader2, Plus, ScanText, Trash2 } from 'lucide-react'
 import { api } from '@/api'
 import { ErrorState, PageHeader, useApi } from '@/components/common'
 import { TempelSkeleton } from '@/components/skeletons'
@@ -8,16 +8,9 @@ import { PhotoFrame } from '@/components/Photo'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/dialog'
 import { dateLabel, isoDate, rupiah } from '@/lib/format'
-import { parseReport, summarize, validateRows } from '@/lib/logic'
+import { summarize, validateRows } from '@/lib/logic'
 import { cn } from '@/lib/utils'
 
-const SAMPLE = `Laporan tutup toko
-Rendang Daging: masak 26, laku 23, sisa 3
-Ayam Pop: masak 22, laku 21, sisa 1
-Gulai Ikan Kakap: masak 14, laku ??, sisa 2
-Dendeng Balado: masak 15, laku 13, sisa 2
-Ayam Bakar: masak 20, laku 18, sisa 2
-Telur Balado: masak 18, laku 17, sisa 1`
 const cols = [['cooked', 'Masak'], ['sold', 'Laku'], ['leftover', 'Sisa']]
 
 export default function Tempel() {
@@ -28,18 +21,23 @@ export default function Tempel() {
   const base = useApi(() => Promise.all([api.list('branches'), api.list('menus')]), [])
   const [branches = [], menus = []] = base.data ?? []
   const activeMenus = menus.filter((m) => m.active)
-  useEffect(() => { setSaved(null) }, [branch, date])
+  useEffect(() => { setSaved(null); setDraft(null) }, [branch, date])
 
   async function read() {
     if (!branch) return setMessage('Pilih cabang terlebih dahulu.')
     if (!date || date > isoDate()) return setMessage('Pilih tanggal laporan, tidak boleh di masa depan.')
     if (!text.trim()) return setMessage('Tempel teks laporan terlebih dahulu.')
     setMessage(''); setSaved(null); setBusy('read')
-    await new Promise((r) => setTimeout(r, 600))
-    const result = parseReport(text, activeMenus)
-    setBusy('')
-    if (!result.rows.length) { setDraft(null); return setMessage('Tidak ada baris menu yang terbaca. Gunakan format: Nama menu: masak 20, laku 18, sisa 2') }
-    setDraft(result)
+    setDraft(null)
+    try {
+      const result = await api.parseReport({ branchId: branch, date, text })
+      if (!result.rows.length) return setMessage('Tidak ada baris menu yang terbaca. Periksa isi laporan lalu coba lagi.')
+      setDraft(result)
+    } catch (err) {
+      setMessage(err.response?.data?.message || 'Laporan gagal dibaca. Coba lagi.')
+    } finally {
+      setBusy('')
+    }
   }
   const rows = draft?.rows ?? []
   const errors = validateRows(rows)
@@ -56,9 +54,9 @@ export default function Tempel() {
   async function save() {
     setBusy('save')
     try {
-      const result = await api.saveReport({ branchId: branch, date, items: rows.map(({ label, ...r }) => r) })
+      const result = await api.saveReport({ branchId: branch, date, replace: confirm?.exists === true, items: rows.map(({ label, ...r }) => r) })
       setSaved(result); setDraft(null); setText('')
-    } catch { setMessage('Gagal menyimpan. Data Anda masih ada, coba lagi.') }
+    } catch (err) { setMessage(err.response?.data?.message || 'Gagal menyimpan. Data Anda masih ada, coba lagi.') }
     setConfirm(null); setBusy('')
   }
   if (base.error) return <><PageHeader title="Tempel Laporan" text="Tempel pesan laporan dari cabang. Periksa hasil bacaannya sebelum disimpan." /><ErrorState message={base.error} onRetry={base.reload} /></>
@@ -69,10 +67,10 @@ export default function Tempel() {
     <div className="grid gap-4 xl:grid-cols-12">
       <section className="card h-fit xl:col-span-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label><span className="label">Cabang</span><select className="field" value={branch} onChange={(e) => setBranch(e.target.value)}><option value="">Pilih cabang</option>{branches.filter((b) => b.active).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
-          <label><span className="label">Tanggal laporan</span><input type="date" className="field" max={isoDate()} value={date} onChange={(e) => setDate(e.target.value)} /></label>
+          <label><span className="label">Cabang</span><select className="field" disabled={!!busy} value={branch} onChange={(e) => setBranch(e.target.value)}><option value="">Pilih cabang</option>{branches.filter((b) => b.active).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+          <label><span className="label">Tanggal laporan</span><input type="date" className="field" disabled={!!busy} max={isoDate()} value={date} onChange={(e) => setDate(e.target.value)} /></label>
         </div>
-        <div className="mt-4 flex items-center justify-between"><label htmlFor="report" className="label !mb-0">Teks laporan</label><button type="button" onClick={() => setText(SAMPLE)} className="flex min-h-11 items-center gap-1.5 text-xs font-bold text-emerald"><FileText size={14} />Isi contoh</button></div>
+        <div className="mt-4"><label htmlFor="report" className="label">Teks laporan</label></div>
         <textarea id="report" rows="9" className="field !h-auto resize-y !rounded-card !bg-sage py-4 leading-7" placeholder={'Rendang Daging: masak 26, laku 23, sisa 3\nAyam Pop: masak 22, laku 21, sisa 1'} value={text} onChange={(e) => setText(e.target.value)} />
         {message && <p role="alert" className="mt-3 rounded-field bg-coral-soft px-4 py-3 text-sm font-semibold text-[#9E3424]">{message}</p>}
         <Button size="lg" className="mt-4 w-full" disabled={!!busy || base.loading} onClick={read}>{busy === 'read' ? <><Loader2 size={19} className="animate-spin" />Membaca laporan…</> : <><ScanText size={19} />Baca Laporan</>}</Button>

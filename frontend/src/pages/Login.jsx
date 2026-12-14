@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, Eye, EyeOff } from 'lucide-react'
 import culinaryHero from '@/assets/culinary-hero.png'
 import { api } from '@/api'
-import { sessionStore, useMock } from '@/api/client'
+import { sessionStore } from '@/api/client'
 import { Logo } from '@/components/Layout'
 import { Button } from '@/components/ui/button'
 
@@ -199,15 +199,6 @@ export default function Login() {
             )}
           </Button>
 
-          {useMock && (
-            <button
-              type="button"
-              onClick={() => set({ email: 'zakrimal@siapmasak.id', password: 'demo1234' })}
-              className="min-h-11 text-sm font-bold text-emerald transition hover:text-forest"
-            >
-              Isi akun demo
-            </button>
-          )}
         </form>
       </div>
     </div>

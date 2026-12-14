@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { BarChart3, ChefHat, ClipboardPaste, CookingPot, Database, Home, LogOut, UserCog } from 'lucide-react'
-import { sessionStore, useMock } from '@/api/client'
+import { sessionStore } from '@/api/client'
 import { ConfirmModal } from '@/components/ui/confirm'
 import { cn } from '@/lib/utils'
 
@@ -45,7 +45,6 @@ export default function Layout() {
       </header>
       <main className="mx-auto max-w-6xl px-4 pb-32 pt-5 md:px-8 lg:pb-12 lg:pt-8">
         <Outlet />
-        {useMock && <p className="mt-8 text-center text-xs text-soft">Mode demo: data hanya tersimpan di browser ini.</p>}
       </main>
       <nav aria-label="Navigasi bawah" className="fixed inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md grid-cols-5 rounded-[28px] border border-white bg-white/85 p-1.5 shadow-float backdrop-blur-xl lg:hidden">
         {nav.map(([to, label, Icon, base]) => { const on = isActive(to, base); return (

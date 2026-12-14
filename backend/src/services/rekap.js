@@ -9,7 +9,7 @@ async function hitungRekapHarian(tanggal) {
             SUM(i.sisa)::INTEGER AS total_sisa,
             SUM(CASE WHEN m.boleh_dijual_besok THEN 0 ELSE i.sisa * m.modal_per_porsi END)::INTEGER AS rupiah_terbuang
      FROM cabang c
-     LEFT JOIN laporan l ON l.cabang_id = c.id AND l.tanggal = $1 AND l.status = 'final'
+     LEFT JOIN laporan l ON l.cabang_id = c.id AND l.tanggal = $1 AND l.status = 'final' AND l.is_sintetis IS FALSE
      LEFT JOIN laporan_item i ON i.laporan_id = l.id
      LEFT JOIN menu m ON m.id = i.menu_id
      GROUP BY c.id, c.nama, l.id, l.omzet, l.is_sintetis
@@ -47,7 +47,7 @@ async function hitungRekapTerbuang({ dari, sampai, cabang_id }) {
      FROM laporan l
      JOIN laporan_item i ON i.laporan_id = l.id
      JOIN menu m ON m.id = i.menu_id
-     WHERE l.status = 'final' AND l.tanggal BETWEEN $1 AND $2 ${filterCabang}
+     WHERE l.status = 'final' AND l.is_sintetis IS FALSE AND l.tanggal BETWEEN $1 AND $2 ${filterCabang}
      GROUP BY m.id, m.nama
      HAVING SUM(i.sisa) > 0
      ORDER BY rupiah_terbuang DESC`,
@@ -60,7 +60,7 @@ async function hitungRekapTerbuang({ dari, sampai, cabang_id }) {
      FROM laporan l
      JOIN laporan_item i ON i.laporan_id = l.id
      JOIN menu m ON m.id = i.menu_id
-     WHERE l.status = 'final' AND l.tanggal BETWEEN $1 AND $2 ${filterCabang}
+     WHERE l.status = 'final' AND l.is_sintetis IS FALSE AND l.tanggal BETWEEN $1 AND $2 ${filterCabang}
      GROUP BY l.tanggal
      ORDER BY l.tanggal ASC`,
     params
