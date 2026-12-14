@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Bell, ClipboardPaste, Soup, Store, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
+import { ArrowRight, Bell, Soup, Store, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
 import { api } from '@/api'
 import { sessionStore } from '@/api/client'
 import { Badge, Loadable, useApi } from '@/components/common'
-import { Bowl, Stall } from '@/components/art'
+import { BerandaSkeleton } from '@/components/skeletons'
+import { PhotoFrame } from '@/components/Photo'
+import heroImage from '@/assets/beranda-hero.jpg'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/dialog'
-import { dateLabel, greeting, isoDate, rupiah, short } from '@/lib/format'
+import { dateLabel, greeting, isoDate, number, rupiah } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 function Spark({ values }) {
@@ -18,7 +20,7 @@ const surfaces = ['bg-gradient-to-br from-white to-sage', 'bg-gradient-to-br fro
 
 export default function Beranda() {
   const state = useApi(() => api.dashboard(isoDate()), [])
-  const [bell, setBell] = useState(false), [detail, setDetail] = useState(null)
+  const [bell, setBell] = useState(false)
   const user = sessionStore.get()?.user
   const missing = state.data?.branches.filter((b) => !b.reported) ?? []
   return (<>
@@ -30,14 +32,14 @@ export default function Beranda() {
       </div>
       <button onClick={() => setBell(true)} aria-label={`Notifikasi, ${missing.length} baru`} className="relative grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white shadow-card"><Bell size={20} />{missing.length > 0 && <span className="absolute right-3 top-3 h-2.5 w-2.5 rounded-full bg-coral ring-2 ring-white" />}</button>
     </header>
-    <Loadable state={state}>{(d) => {
+    <Loadable state={state} skeleton={<BerandaSkeleton />}>{(d) => {
       const diff = d.previousWaste ? Math.round(((d.waste - d.previousWaste) / d.previousWaste) * 100) : null
       const waiting = d.branchCount - d.reportedCount
       return (<>
         <p className="mb-4 text-sm text-soft">{waiting ? `Menunggu laporan dari ${waiting} cabang. Angka hari ini masih sementara.` : 'Semua cabang sudah melapor hari ini.'}</p>
         <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-12">
           <section className="relative col-span-2 overflow-hidden rounded-hero bg-gradient-to-br from-[#FFEDE2] via-peach to-[#FFC9B8] p-6 shadow-card lg:col-span-7 lg:row-span-2 lg:p-8">
-            <Bowl className="pointer-events-none absolute -bottom-3 -right-4 w-36 md:w-64" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-[44%] [mask-image:linear-gradient(to_right,transparent,#000_55%)] md:w-[46%]"><img src={heroImage} alt="" decoding="async" className="h-full w-full object-cover object-center" /></div>
             <div className="relative flex h-full flex-col items-start">
               <h2 className="text-sm font-bold text-[#8C3425]">Nilai Lauk Terbuang Hari Ini</h2>
               <p className="num mt-2 text-display text-[#6F2418]">{d.reportedCount ? rupiah(d.waste) : '—'}</p>
@@ -49,7 +51,7 @@ export default function Beranda() {
           <section className="col-span-2 rounded-card bg-gradient-to-br from-forest to-emerald p-5 text-white shadow-card lg:col-span-5">
             <div className="flex items-center justify-between"><h2 className="text-sm font-semibold text-mint">Total omzet</h2><span className="grid h-10 w-10 place-items-center rounded-2xl bg-white/15"><Wallet size={19} /></span></div>
             <p className="num mt-2 text-[2rem] font-extrabold tracking-tight">{rupiah(d.revenue)}</p>
-            <p className="text-xs text-mint">{d.sold} porsi terjual</p>
+            <p className="text-xs text-mint">{number(d.sold)} porsi terjual</p>
           </section>
           <section className="rounded-card bg-sky p-4 shadow-card md:p-5 lg:col-span-2">
             <Store size={20} className="text-forest" />
@@ -68,29 +70,23 @@ export default function Beranda() {
         <div className="grid gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-4">
           {d.branches.map((b, i) => {
             const rate = b.cooked ? Math.round((b.sold / b.cooked) * 100) : 0
-            const body = (<>
-              <div className="flex items-start justify-between gap-2"><h3 className="font-extrabold leading-snug">{b.name}</h3><Badge tone={b.reported ? 'good' : 'warn'}>{b.reported ? 'Sudah lapor' : 'Belum lapor'}</Badge></div>
-              {b.reported ? (<>
-                <div className="mt-4 flex items-end justify-between gap-2"><div><p className="text-xs text-soft">Omzet</p><p className="num text-2xl font-extrabold tracking-tight">{short(b.revenue)}</p></div><Spark values={b.trend} /></div>
-                <div className="mt-4 flex justify-between text-xs font-semibold text-soft"><span>Porsi terjual</span><span className="num">{rate}%</span></div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-emerald" style={{ width: `${rate}%` }} /></div>
-                <dl className="mt-4 grid grid-cols-2 gap-2 text-sm"><div className="rounded-field bg-white/80 p-3"><dt className="text-xs text-soft">Sisa</dt><dd className="num font-extrabold">{b.leftover} porsi</dd></div><div className="rounded-field bg-coral-soft p-3"><dt className="text-xs text-[#8C3425]">Terbuang</dt><dd className="num font-extrabold text-[#9E3424]">{short(b.waste)}</dd></div></dl>
-              </>) : (<div className="mt-2 flex flex-1 flex-col items-center justify-end text-center"><Stall className="w-28" /><p className="mb-3 text-xs text-soft">Omzet, sisa, dan nilai terbuang belum tersedia.</p><span className="flex h-11 items-center gap-2 rounded-full bg-forest px-5 text-sm font-bold text-white"><ClipboardPaste size={16} />Tempel laporan</span></div>)}
-            </>)
-            const cls = cn('card card-hover flex flex-col text-left', surfaces[i % 4])
-            return b.reported
-              ? <button key={b.id} onClick={() => setDetail(b)} className={cls}>{body}</button>
-              : <Link key={b.id} to={`/tempel?cabang=${b.id}`} className={cls}>{body}</Link>
+            return (
+              <Link key={b.id} to={`/cabang/${b.id}`} aria-label={`Lihat rincian ${b.name}`} className={cn('card card-hover flex flex-col text-left', surfaces[i % 4])}>
+                <div className="flex items-start justify-between gap-2"><h3 className="font-extrabold leading-snug">{b.name}</h3><Badge tone={b.reported ? 'good' : 'warn'}>{b.reported ? 'Sudah lapor' : 'Belum lapor'}</Badge></div>
+                {b.reported ? (<>
+                  <div className="mt-4 flex items-end justify-between gap-2"><div className="min-w-0"><p className="text-xs text-soft">Omzet</p><p className="num text-lg font-extrabold tracking-tight">{rupiah(b.revenue)}</p></div><Spark values={b.trend} /></div>
+                  <div className="mt-4 flex justify-between text-xs font-semibold text-soft"><span>Porsi terjual</span><span className="num">{rate}%</span></div>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-emerald" style={{ width: `${rate}%` }} /></div>
+                  <dl className="mt-4 grid grid-cols-2 gap-2 text-sm"><div className="rounded-field bg-white/80 p-2.5"><dt className="text-xs text-soft">Sisa</dt><dd className="num text-sm font-extrabold">{b.leftover} porsi</dd></div><div className="min-w-0 rounded-field bg-coral-soft p-2.5"><dt className="text-xs text-[#8C3425]">Terbuang</dt><dd className="num text-sm font-extrabold text-[#9E3424]">{rupiah(b.waste)}</dd></div></dl>
+                </>) : (<div className="mt-2 flex flex-1 flex-col items-center justify-end text-center"><PhotoFrame name="restaurant" className="h-24 w-32" /><p className="mb-3 text-xs text-soft">Belum ada laporan. Omzet, sisa, dan nilai terbuang belum tersedia.</p><span className="flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-forest shadow-card">Lihat rincian cabang <ArrowRight size={16} /></span></div>)}
+              </Link>
+            )
           })}
         </div>
       </>)
     }}</Loadable>
     <Modal open={bell} onClose={() => setBell(false)} title="Notifikasi" description="Hal yang perlu perhatian hari ini.">
       {missing.length ? <ul className="grid gap-2">{missing.map((b) => <li key={b.id}><Link to={`/tempel?cabang=${b.id}`} className="flex items-center justify-between gap-3 rounded-field bg-butter p-4 text-sm font-bold">{b.name} belum mengirim laporan<ArrowRight size={17} /></Link></li>)}</ul> : <p className="rounded-field bg-mint p-4 text-sm font-bold text-forest">Tidak ada notifikasi baru.</p>}
-    </Modal>
-    <Modal open={!!detail} onClose={() => setDetail(null)} title={detail?.name ?? ''} description="Ringkasan hari ini">
-      {detail && <><dl className="grid gap-2">{[['Omzet', rupiah(detail.revenue)], ['Porsi dimasak', detail.cooked], ['Porsi terjual', detail.sold], ['Sisa porsi', detail.leftover], ['Nilai terbuang', rupiah(detail.waste)], ['Penanggung jawab', detail.manager]].map(([k, v]) => <div key={k} className="flex justify-between rounded-field bg-white px-4 py-3 text-sm"><dt className="text-soft">{k}</dt><dd className="num font-extrabold">{v}</dd></div>)}</dl>
-        <Button asChild className="mt-4 w-full"><Link to={`/rencana?cabang=${detail.id}`}>Buat rencana masak</Link></Button></>}
     </Modal>
   </>)
 }

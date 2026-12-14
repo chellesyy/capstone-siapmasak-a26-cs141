@@ -6,7 +6,7 @@
     npm run build
 
 Akun demo: zakrimal@siapmasak.id / demo1234 (tombol "Isi akun demo").
-`VITE_USE_MOCK=true` memakai `src/api/mockAdapter.js` dan JSON di `src/mocks/`.
+`VITE_USE_MOCK=true` memakai `src/api/mockAdapter.js` dan JSON di `src/mocks/`. Perubahan disimpan di localStorage (`sm.mockdb`); hapus kunci itu untuk mengembalikan data contoh.
 
 ## Struktur
 - `tailwind.config.js`, `src/index.css`: token warna, tipografi, radius, bayangan, field, kartu

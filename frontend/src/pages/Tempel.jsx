@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, FileText, Loader2, Plus, ScanText, Trash2 } from 'lucide-react'
 import { api } from '@/api'
-import { PageHeader, useApi } from '@/components/common'
-import { Bowl } from '@/components/art'
+import { ErrorState, PageHeader, useApi } from '@/components/common'
+import { TempelSkeleton } from '@/components/skeletons'
+import { PhotoFrame } from '@/components/Photo'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/dialog'
 import { dateLabel, isoDate, rupiah } from '@/lib/format'
@@ -34,14 +35,8 @@ export default function Tempel() {
     if (!date || date > isoDate()) return setMessage('Pilih tanggal laporan, tidak boleh di masa depan.')
     if (!text.trim()) return setMessage('Tempel teks laporan terlebih dahulu.')
     setMessage(''); setSaved(null); setBusy('read')
-    let result
-    try {
-      result = await api.parseReport({ branchId: branch, date, text })
-    } catch {
-      // ml-api atau backend tidak bisa dihubungi: pakai pembaca sederhana supaya pengguna tetap bisa bekerja
-      result = parseReport(text, activeMenus)
-      setMessage('Model pembaca sedang tidak tersedia, laporan dibaca dengan cara sederhana. Periksa setiap angka.')
-    }
+    await new Promise((r) => setTimeout(r, 600))
+    const result = parseReport(text, activeMenus)
     setBusy('')
     if (!result.rows.length) { setDraft(null); return setMessage('Tidak ada baris menu yang terbaca. Gunakan format: Nama menu: masak 20, laku 18, sisa 2') }
     setDraft(result)
@@ -66,6 +61,8 @@ export default function Tempel() {
     } catch { setMessage('Gagal menyimpan. Data Anda masih ada, coba lagi.') }
     setConfirm(null); setBusy('')
   }
+  if (base.error) return <><PageHeader title="Tempel Laporan" text="Tempel pesan laporan dari cabang. Periksa hasil bacaannya sebelum disimpan." /><ErrorState message={base.error} onRetry={base.reload} /></>
+  if (base.loading) return <><PageHeader title="Tempel Laporan" text="Tempel pesan laporan dari cabang. Periksa hasil bacaannya sebelum disimpan." /><TempelSkeleton /></>
   return (<>
     <PageHeader title="Tempel Laporan" text="Tempel pesan laporan dari cabang. Periksa hasil bacaannya sebelum disimpan." />
     {saved && <div role="status" className="rise mb-4 flex flex-wrap items-center gap-4 rounded-hero bg-mint p-5 shadow-card"><CheckCircle2 className="text-forest" size={32} /><div className="flex-1"><p className="font-extrabold">Laporan tersimpan</p><p className="text-sm text-soft">Omzet {rupiah(saved.revenue)} · Terbuang {rupiah(saved.waste)}</p></div><Button asChild><Link to="/">Lihat Beranda</Link></Button></div>}
@@ -83,7 +80,7 @@ export default function Tempel() {
       <section aria-live="polite" className="xl:col-span-7">
         {!draft ? (
           <div className="grid h-full place-items-center rounded-hero bg-gradient-to-br from-butter/70 to-mint p-8 text-center">
-            <div><Bowl className={cn('mx-auto w-40', busy === 'read' && 'animate-pulse')} /><p className="mt-3 font-extrabold">{busy === 'read' ? 'Mencocokkan menu dan angka…' : 'Hasil bacaan muncul di sini'}</p><p className="mx-auto mt-1 max-w-xs text-sm text-soft">Anda bisa mengubah setiap angka sebelum menyimpan.</p></div>
+            <div><PhotoFrame name="bowlBoard" className={cn('h-32 w-44', busy === 'read' && 'animate-pulse')} /><p className="mt-3 font-extrabold">{busy === 'read' ? 'Mencocokkan menu dan angka…' : 'Hasil bacaan muncul di sini'}</p><p className="mx-auto mt-1 max-w-xs text-sm text-soft">Anda bisa mengubah setiap angka sebelum menyimpan.</p></div>
           </div>
         ) : (<div className="rise grid gap-3">
           <div className={cn('flex items-start gap-3 rounded-card p-4', bad ? 'bg-butter' : 'bg-mint')}>{bad ? <AlertTriangle className="shrink-0 text-amber" /> : <CheckCircle2 className="shrink-0 text-forest" />}<div><p className="font-extrabold">{rows.length} baris terbaca{bad ? `, ${bad} perlu diperiksa` : ', siap disimpan'}</p>{draft.skipped.length > 0 && <p className="mt-0.5 break-words text-xs text-soft">Baris dilewati: {draft.skipped.join(' · ')}</p>}</div></div>

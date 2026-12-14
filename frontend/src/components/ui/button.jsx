@@ -8,6 +8,8 @@ const variants = cva('inline-flex items-center justify-center gap-2 rounded-full
       primary: 'bg-forest text-white shadow-card hover:bg-emerald',
       soft: 'bg-mint text-forest hover:bg-[#d1eedd]',
       ghost: 'text-soft hover:bg-sage',
+      danger: 'bg-coral text-white shadow-card hover:bg-[#B04432]',
+      outlineDanger: 'bg-white text-coral ring-1 ring-coral/30 hover:bg-coral-soft',
     },
     size: { md: 'h-12 px-6 text-sm', lg: 'h-14 px-8 text-base', icon: 'h-11 w-11' },
   },

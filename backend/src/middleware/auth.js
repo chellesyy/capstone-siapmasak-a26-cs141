@@ -1,25 +1,17 @@
 const jwt = require('jsonwebtoken');
 
-function wajibAuth(req, res, next) {
-  const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) {
-    return res.status(401).json({ message: 'Token tidak ditemukan.', error: 'Token tidak ditemukan.' });
-  }
-
-  const token = header.split(' ')[1];
+exports.pemilik = (req, res, next) => {
+  const token = (req.headers.authorization || '').replace('Bearer ', '');
+  if (!token) return res.status(401).json({ error: 'Silakan login dulu' });
   try {
-    const payload = jwt.verify(
-      token,
-      process.env.JWT_SECRET || 'rahasia_jwt_siapmasak_a26_cs141_2026'
-    );
-    req.user = payload;
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
     next();
   } catch {
-    return res.status(401).json({ message: 'Token tidak valid atau kedaluwarsa.', error: 'Token tidak valid atau kedaluwarsa.' });
+    res.status(401).json({ error: 'Token tidak valid atau kedaluwarsa' });
   }
-}
+};
 
-wajibAuth.wajibAuth = wajibAuth;
-wajibAuth.auth = wajibAuth;
-
-module.exports = wajibAuth;
+exports.pemilikAtauBot = (req, res, next) =>
+  req.headers['x-bot-key'] && req.headers['x-bot-key'] === process.env.BOT_KEY
+    ? next()
+    : exports.pemilik(req, res, next);

@@ -8,6 +8,9 @@ import Rencana from './pages/Rencana'
 import Tempel from './pages/Tempel'
 import MenuPage from './pages/MenuPage'
 import CabangPage from './pages/CabangPage'
+import CabangDetail from './pages/CabangDetail'
+
+import Akun from './pages/Akun'
 
 function Private() {
   const loc = useLocation()
@@ -19,11 +22,13 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route element={<Private />}>
         <Route index element={<Beranda />} />
+        <Route path="akun" element={<Akun />} />
         <Route path="grafik" element={<Grafik />} />
         <Route path="rencana" element={<Rencana />} />
         <Route path="tempel" element={<Tempel />} />
         <Route path="data-master/menu" element={<MenuPage />} />
         <Route path="data-master/cabang" element={<CabangPage />} />
+        <Route path="cabang/:id" element={<CabangDetail />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Beef, Drumstick, Egg, Fish, Info, Sparkles } from 'lucide-react'
+import { Info, Sparkles } from 'lucide-react'
 import { api } from '@/api'
 import { BranchChips, Loadable, PageHeader, useApi } from '@/components/common'
-import { Pot } from '@/components/art'
+import Photo from '@/components/Photo'
+import { RencanaSkeleton } from '@/components/skeletons'
+import { categoryOf } from '@/lib/categories'
 import { addDays, dateLabel, isoDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
-
-const looks = { daging: [Beef, 'bg-peach'], ayam: [Drumstick, 'bg-butter'], ikan: [Fish, 'bg-sky'], telur: [Egg, 'bg-lavender'] }
 
 export default function Rencana() {
   const [params] = useSearchParams()
@@ -23,12 +23,12 @@ export default function Rencana() {
       <BranchChips branches={active} value={id} onChange={setBranch} />
       <label className="w-full sm:w-52"><span className="label">Tanggal masak</span><input type="date" className="field" min={isoDate()} value={date} onChange={(e) => setDate(e.target.value || tomorrow)} /></label>
     </div>
-    <Loadable state={state}>{(rows) => {
+    <Loadable state={state} skeleton={<RencanaSkeleton />}>{(rows) => {
       const ok = rows.filter((r) => r.result)
       const total = ok.reduce((a, r) => a + r.result.portions, 0)
       return (<>
         <section className="relative overflow-hidden rounded-hero bg-gradient-to-br from-lavender via-[#F6EEF9] to-blush p-6 shadow-card md:p-8">
-          <Pot className="pointer-events-none absolute -bottom-2 -right-4 w-32 md:w-52" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-[40%] [mask-image:linear-gradient(to_right,transparent,#000_55%)] md:w-[38%]"><Photo name="ingredients" sizes="(min-width:1024px) 30vw, 40vw" /></div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-xs font-bold text-forest"><Sparkles size={14} />Rekomendasi otomatis</span>
           <p className="num mt-4 text-display">{total} <span className="text-xl font-bold">porsi</span></p>
           <p className="mt-1 text-sm font-bold">{dateLabel(date)}</p>
@@ -37,7 +37,7 @@ export default function Rencana() {
         <p className="my-4 flex items-start gap-2 text-xs text-soft"><Info size={15} className="mt-px shrink-0" />Saran = rata-rata porsi terjual dari maksimal 7 laporan terakhir. Rentang menunjukkan penjualan terendah dan tertinggi. Sesuaikan bila ada acara atau hari libur.</p>
         <ul className="grid gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-3">
           {rows.map((r) => {
-            const [Icon, tone] = looks[r.category] ?? looks.daging, x = r.result
+            const { Icon, solid: tone } = categoryOf(r.category), x = r.result
             const pos = x && x.max > x.min ? ((x.portions - x.min) / (x.max - x.min)) * 100 : 50
             return (<li key={r.menuId} className="card card-hover">
               <div className="flex items-center gap-3"><span className={cn('grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-forest', tone)}><Icon size={22} /></span><h3 className="font-extrabold leading-snug">{r.name}</h3></div>

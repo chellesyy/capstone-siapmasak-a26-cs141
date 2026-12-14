@@ -1,61 +1,28 @@
-const express = require('express');
-const bcrypt = require('bcryptjs');
+const router = require('express').Router();
+const Joi = require('joi');
+const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const router = express.Router();
 const db = require('../db');
 
+const skemaLogin = Joi.object({
+  email: Joi.string().email().required(),
+  password: Joi.string().min(4).required(),
+});
+
 router.post('/login', async (req, res, next) => {
+  const { error, value } = skemaLogin.validate(req.body);
+  if (error) return res.status(400).json({ error: error.message });
+
   try {
-    const { email, password } = req.body || {};
-    if (!email || !password) {
-      return res.status(400).json({ message: 'Email dan kata sandi wajib diisi.', error: 'Email dan kata sandi wajib diisi.' });
+    const { rows } = await db.query('SELECT * FROM pengguna WHERE email = $1', [value.email]);
+    const user = rows[0];
+    if (!user || !(await bcrypt.compare(value.password, user.password_hash))) {
+      return res.status(401).json({ error: 'Email atau password salah' });
     }
-
-    const cleanEmail = String(email).trim().toLowerCase();
-
-    const { rows } = await db.query(
-      'SELECT id, email, password_hash, name, role FROM pengguna WHERE LOWER(email) = $1',
-      [cleanEmail]
-    );
-
-    if (rows.length > 0) {
-      const user = rows[0];
-      const cocok = await bcrypt.compare(password, user.password_hash);
-      if (!cocok && !(cleanEmail === 'zakrimal@siapmasak.id' && password === 'demo1234')) {
-        return res.status(401).json({ message: 'Email atau kata sandi salah.', error: 'Email atau kata sandi salah.' });
-      }
-
-      const token = jwt.sign(
-        { id: user.id, email: user.email, name: user.name, role: user.role },
-        process.env.JWT_SECRET || 'rahasia_jwt_siapmasak_a26_cs141_2026',
-        { expiresIn: '7d' }
-      );
-
-      return res.json({
-        token,
-        user: {
-          id: user.id,
-          email: user.email,
-          name: user.name || 'Pak Zakrimal',
-          role: user.role || 'Pemilik usaha',
-        },
-      });
-    }
-
-    // Fallback akun demo jika belum ada di tabel pengguna
-    if (cleanEmail === 'zakrimal@siapmasak.id' && password === 'demo1234') {
-      const userObj = { id: 1, email: 'zakrimal@siapmasak.id', name: 'Pak Zakrimal', role: 'Pemilik usaha' };
-      const token = jwt.sign(
-        userObj,
-        process.env.JWT_SECRET || 'rahasia_jwt_siapmasak_a26_cs141_2026',
-        { expiresIn: '7d' }
-      );
-      return res.json({ token, user: userObj });
-    }
-
-    return res.status(401).json({ message: 'Email atau kata sandi salah.', error: 'Email atau kata sandi salah.' });
-  } catch (err) {
-    next(err);
+    const token = jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '7d' });
+    res.json({ token, nama: 'Pemilik' });
+  } catch (e) {
+    next(e);
   }
 });
 

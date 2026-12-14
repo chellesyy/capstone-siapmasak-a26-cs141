@@ -51,3 +51,20 @@ export function validateRows(rows) {
     return null
   })
 }
+
+/**
+ * Membagi deret harian menjadi interval 7 hari berurutan sejak hari pertama.
+ * Interval terakhir yang kurang dari 7 hari berlabel "Sisa N hari". Interval tanpa laporan bernilai null (bukan 0).
+ * Aturannya sama dengan weeklyBuckets di backend/src/services/logic.js.
+ */
+export function weeklyBuckets(series) {
+  const out = []
+  for (let i = 0; i < series.length; i += 7) {
+    const chunk = series.slice(i, i + 7), has = chunk.filter((d) => d.reports > 0)
+    const base = { label: chunk.length === 7 ? `Minggu ${out.length + 1}` : `Sisa ${chunk.length} hari`, from: chunk[0].date, to: chunk.at(-1).date, days: chunk.length, partial: chunk.length < 7, reportedDays: has.length, reports: has.reduce((a, d) => a + d.reports, 0) }
+    out.push(has.length
+      ? { ...base, ...has.reduce((a, d) => ({ revenue: a.revenue + d.revenue, waste: a.waste + d.waste, leftover: a.leftover + d.leftover, cooked: a.cooked + d.cooked, sold: a.sold + d.sold }), { revenue: 0, waste: 0, leftover: 0, cooked: 0, sold: 0 }) }
+      : { ...base, revenue: null, waste: null, leftover: null, cooked: null, sold: null })
+  }
+  return out
+}

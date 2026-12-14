@@ -4,18 +4,52 @@ import menuSeed from '../mocks/menus.json'
 import branchSeed from '../mocks/branches.json'
 import reportSeed from '../mocks/reports.json'
 import { addDays, isoDate } from '../lib/format'
-import { parseReport, recommend, summarize } from '../lib/logic'
+import { recommend, summarize, weeklyBuckets } from '../lib/logic'
+import { CATEGORIES } from '../lib/categories'
+import { checkImage } from '../lib/assets'
 
-// In-memory database: changes last until the page is reloaded.
-const db = {
+// Database demo, disimpan di localStorage agar bertahan setelah refresh. Mode demo saja; mode produksi memakai backend + PostgreSQL.
+let db
+const KEY = 'sm.mockdb'
+const seed = () => ({
+  account: { email: user.email, name: user.name, role: user.role, pass: null },
   menus: structuredClone(menuSeed),
   branches: structuredClone(branchSeed),
   reports: reportSeed.map(({ daysAgo, ...r }) => ({ ...r, date: addDays(isoDate(), -daysAgo) })),
+})
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? seed() } catch { return seed() } }
+db = load()
+
+const digest = async (text) => {
+  if (!globalThis.crypto?.subtle) return btoa(encodeURIComponent(text))
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('')
 }
+const passwordOk = async (p) => (db.account.pass ? (await digest(String(p))) === db.account.pass : p === user.password)
+const publicUser = () => ({ name: db.account.name, role: db.account.role, email: db.account.email })
+
+// Gambar diperkecil (maks. 800 px, JPEG) supaya muat di localStorage yang kapasitasnya sekitar 5 MB.
+async function toDataUrl(file, config) {
+  const err = await checkImage(file)
+  if (err) fail(config, 400, err)
+  const img = await createImageBitmap(file)
+  const scale = Math.min(1, 800 / Math.max(img.width, img.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(img.width * scale)
+  canvas.height = Math.round(img.height * scale)
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/jpeg', 0.75)
+}
+const menuById = (id, config) => db.menus.find((m) => m.id === id && !m.deleted) ?? fail(config, 404, 'Data tidak ditemukan.')
 const find = (branchId, date) => db.reports.find((r) => r.branchId === branchId && r.date === date)
 const fail = (config, status, message) => {
   throw new AxiosError(message, 'ERR_BAD_REQUEST', config, null, { status, data: { message }, config })
 }
+const usage = (menuId) => db.reports.reduce((a, r) => a + r.items.filter((i) => i.menuId === menuId).length, 0)
+const visibleMenus = () => db.menus.filter((m) => !m.deleted).map((m) => ({ ...m, usageCount: usage(m.id) }))
 
 function dashboard(date) {
   const branches = db.branches.filter((b) => b.active).map((b) => {
@@ -33,49 +67,129 @@ function dashboard(date) {
   return { date, ...total, previousWaste, reportedCount: reported.length, branchCount: branches.length, branches }
 }
 
+function analytics(params) {
+  const days = Math.min(366, Math.max(1, Math.floor(Number(params.days)) || 7))
+  const pick = (date) => db.reports.filter((r) => r.date === date && (!params.branchId || r.branchId === params.branchId))
+  const dates = Array.from({ length: days }, (_, i) => addDays(isoDate(), i - days + 1))
+  const series = dates.map((date) => { const rs = pick(date); return { date, reports: rs.length, ...(rs.length ? summarize(rs.flatMap((r) => r.items)) : { revenue: null, waste: null, leftover: null }) } })
+  const all = dates.flatMap(pick).flatMap((r) => r.items)
+  const byMenu = db.menus.map((m) => {
+    const agg = summarize(all.filter((i) => i.menuId === m.id))
+    return { id: m.id, name: m.name, category: m.category, ...agg, unitCost: agg.leftover ? Math.round(agg.waste / agg.leftover) : null, avgPrice: agg.sold ? Math.round(agg.revenue / agg.sold) : null }
+  }).filter((m) => m.cooked).sort((a, b) => b.waste - a.waste)
+  return { range: { from: dates[0], to: dates.at(-1), days }, series, weeks: weeklyBuckets(series), byMenu, total: summarize(all) }
+}
+
+function monitoring(id, { from = isoDate(), to }, config) {
+  to = to || from
+  const today = isoDate()
+  const branch = db.branches.find((b) => b.id === id)
+  if (!branch) fail(config, 404, 'Cabang tidak ditemukan.')
+  if (from > to) fail(config, 400, 'Tanggal mulai tidak boleh setelah tanggal akhir.')
+  if (to > today) fail(config, 400, 'Tanggal akhir tidak boleh di masa depan.')
+  const totalDays = Math.round((new Date(to + 'T12:00:00') - new Date(from + 'T12:00:00')) / 86400000) + 1
+  if (totalDays > 366) fail(config, 400, 'Rentang maksimal 366 hari.')
+  const reps = db.reports.filter((r) => r.branchId === id && r.date >= from && r.date <= to)
+  const reported = new Set(reps.map((r) => r.date))
+  const missingDates = Array.from({ length: totalDays }, (_, i) => addDays(from, i)).filter((d) => !reported.has(d))
+  const items = reps.flatMap((r) => r.items.map((i) => { const m = db.menus.find((x) => x.id === i.menuId); return { ...i, date: r.date, name: m.name, category: m.category } }))
+    .sort((a, b) => (a.date === b.date ? a.name.localeCompare(b.name) : a.date < b.date ? 1 : -1))
+  const status = { totalDays, reportedDays: reported.size, hasReports: reported.size > 0, missingDates }
+  let summary = null
+  if (status.hasReports) { const s = summarize(items); summary = { ...s, sellThrough: s.cooked ? s.sold / s.cooked : null, wasteShare: s.revenue ? s.waste / s.revenue : null } }
+  const byMenu = new Map()
+  for (const it of items) {
+    const m = byMenu.get(it.menuId) ?? { menuId: it.menuId, name: it.name, category: it.category, cooked: 0, sold: 0, leftover: 0, waste: 0, revenue: 0, days: 0 }
+    m.cooked += it.cooked; m.sold += it.sold; m.leftover += it.leftover; m.waste += it.leftover * it.cost; m.revenue += it.sold * it.price; m.days++
+    byMenu.set(it.menuId, m)
+  }
+  const menus = [...byMenu.values()].map((m) => ({ ...m, unitCost: m.leftover ? Math.round(m.waste / m.leftover) : null })).sort((a, b) => b.waste - a.waste || b.cooked - a.cooked || a.name.localeCompare(b.name))
+  const waste = items.filter((i) => i.leftover > 0).map((i) => ({ date: i.date, menuId: i.menuId, name: i.name, category: i.category, leftover: i.leftover, unitCost: i.cost, waste: i.leftover * i.cost }))
+  return { branch, range: { from, to, days: totalDays }, status, summary, menus, waste }
+}
+
 const routes = [
-  ['post', /^\/auth\/login$/, ({ body, config }) =>
-    body.email === user.email && body.password === user.password
-      ? { token: 'mock-token', user: { name: user.name, role: user.role, email: user.email } }
+  ['post', /^\/auth\/login$/, async ({ body, config }) =>
+    body.email.trim().toLowerCase() === db.account.email && (await passwordOk(body.password))
+      ? { token: 'mock-token', user: publicUser() }
       : fail(config, 401, 'Email atau kata sandi salah.')],
-  ['get', /^\/dashboard$/, ({ params }) => dashboard(params.date)],
-  ['get', /^\/analytics$/, ({ params }) => {
-    const days = Number(params.days)
-    const pick = (date) => db.reports.filter((r) => r.date === date && (!params.branchId || r.branchId === params.branchId))
-    const dates = Array.from({ length: days }, (_, i) => addDays(isoDate(), i - days + 1))
-    const series = dates.map((date) => { const rs = pick(date); return { date, reports: rs.length, ...(rs.length ? summarize(rs.flatMap((r) => r.items)) : { revenue: null, waste: null, leftover: null }) } })
-    const all = dates.flatMap(pick).flatMap((r) => r.items)
-    const byMenu = db.menus.map((m) => ({ name: m.name, ...summarize(all.filter((i) => i.menuId === m.id)) }))
-      .filter((m) => m.cooked).sort((a, b) => b.waste - a.waste)
-    return { series, byMenu, total: summarize(all) }
+  ['put', /^\/auth\/email$/, async ({ body, config }) => {
+    const email = String(body.email || '').trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(config, 400, 'Format email tidak valid.')
+    if (!(await passwordOk(body.password))) fail(config, 400, 'Kata sandi saat ini salah.')
+    db.account.email = email
+    return { token: 'mock-token', user: publicUser() }
   }],
+  ['put', /^\/auth\/password$/, async ({ body, config }) => {
+    if (String(body.newPassword || '').length < 8) fail(config, 400, 'Kata sandi baru minimal 8 karakter.')
+    if (body.newPassword !== body.confirm) fail(config, 400, 'Konfirmasi kata sandi tidak sama.')
+    if (!(await passwordOk(body.oldPassword))) fail(config, 400, 'Kata sandi saat ini salah.')
+    db.account.pass = await digest(body.newPassword)
+    return { message: 'Kata sandi diperbarui.' }
+  }],
+  ['post', /^\/menus\/([^/]+)\/image$/, async ({ body, match, config }) => {
+    const m = menuById(match[1], config)
+    m.imageUrl = await toDataUrl(body.get('image'), config)
+    return m
+  }],
+  ['delete', /^\/menus\/([^/]+)\/image$/, ({ match, config }) => Object.assign(menuById(match[1], config), { imageUrl: null })],
+  ['get', /^\/dashboard$/, ({ params }) => dashboard(params.date)],
+  ['get', /^\/analytics$/, ({ params }) => analytics(params)],
   ['get', /^\/recommendations$/, ({ params }) => {
     // Uses up to 7 reports dated before the target date.
     const past = db.reports.filter((r) => r.branchId === params.branchId && r.date < params.date)
       .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7)
-    return db.menus.filter((m) => m.active).map((m) => ({
+    return db.menus.filter((m) => m.active && !m.deleted).map((m) => ({
       menuId: m.id, name: m.name, category: m.category,
       result: recommend(past.flatMap((r) => r.items.filter((i) => i.menuId === m.id))),
     }))
   }],
   ['get', /^\/reports$/, ({ params }) => ({ exists: !!find(params.branchId, params.date) })],
-  // Mode mock tidak memanggil model: dibaca dengan pembaca sederhana di lib/logic.js
-  ['post', /^\/reports\/parse$/, ({ body }) => parseReport(body.text, db.menus.filter((m) => m.active))],
   ['post', /^\/reports$/, ({ body }) => {
     const items = body.items.map((i) => { const m = db.menus.find((x) => x.id === i.menuId); return { ...i, price: m.price, cost: m.cost } })
     db.reports = db.reports.filter((r) => !(r.branchId === body.branchId && r.date === body.date))
     db.reports.push({ branchId: body.branchId, date: body.date, items })
     return summarize(items)
   }],
-  ...['menus', 'branches'].flatMap((key) => [
-    ['get', new RegExp(`^/${key}$`), () => db[key]],
-    ['post', new RegExp(`^/${key}$`), ({ body }) => { const row = { ...body, id: `${key[0]}-${Date.now()}` }; db[key].push(row); return row }],
-    ['put', new RegExp(`^/${key}/([^/]+)$`), ({ body, match, config }) => {
-      const i = db[key].findIndex((x) => x.id === match[1])
-      if (i < 0) fail(config, 404, 'Data tidak ditemukan.')
-      return (db[key][i] = { ...db[key][i], ...body, id: match[1] })
-    }],
-  ]),
+  ['get', /^\/branches\/([^/]+)\/monitoring$/, ({ params, match, config }) => monitoring(match[1], params, config)],
+  ['post', /^\/branches\/([^/]+)\/image$/, async ({ body, match, config }) => {
+    const b = db.branches.find((x) => x.id === match[1])
+    if (!b) fail(config, 404, 'Data tidak ditemukan.')
+    b.imageUrl = await toDataUrl(body.get('image'), config)
+    return b
+  }],
+  ['delete', /^\/branches\/([^/]+)\/image$/, ({ match, config }) => {
+    const b = db.branches.find((x) => x.id === match[1])
+    if (!b) fail(config, 404, 'Data tidak ditemukan.')
+    b.imageUrl = null
+    return b
+  }],
+  ['get', /^\/menus$/, () => visibleMenus()],
+  ['post', /^\/menus$/, ({ body, config }) => {
+    if (!CATEGORIES[body.category]) fail(config, 400, 'Kategori tidak valid.')
+    const row = { ...body, id: `m-${Date.now()}` }; db.menus.push(row); return { ...row, usageCount: 0 }
+  }],
+  ['put', /^\/menus\/([^/]+)$/, ({ body, match, config }) => {
+    const i = db.menus.findIndex((x) => x.id === match[1] && !x.deleted)
+    if (i < 0) fail(config, 404, 'Data tidak ditemukan.')
+    return (db.menus[i] = { ...db.menus[i], ...body, id: match[1] })
+  }],
+  ['delete', /^\/menus\/([^/]+)$/, ({ match, config }) => {
+    const m = db.menus.find((x) => x.id === match[1] && !x.deleted)
+    if (!m) fail(config, 404, 'Data tidak ditemukan.')
+    if (m.active) fail(config, 409, 'Nonaktifkan menu terlebih dahulu sebelum menghapus permanen.')
+    const usageCount = usage(m.id)
+    if (usageCount) { m.deleted = true; return { id: m.id, name: m.name, mode: 'archived', usageCount } }
+    db.menus = db.menus.filter((x) => x !== m)
+    return { id: m.id, name: m.name, mode: 'deleted', usageCount: 0 }
+  }],
+  ['get', /^\/branches$/, () => db.branches],
+  ['post', /^\/branches$/, ({ body }) => { const row = { ...body, id: `b-${Date.now()}` }; db.branches.push(row); return row }],
+  ['put', /^\/branches\/([^/]+)$/, ({ body, match, config }) => {
+    const i = db.branches.findIndex((x) => x.id === match[1])
+    if (i < 0) fail(config, 404, 'Data tidak ditemukan.')
+    return (db.branches[i] = { ...db.branches[i], ...body, id: match[1] })
+  }],
 ]
 
 export async function mockAdapter(config) {
@@ -83,8 +197,15 @@ export async function mockAdapter(config) {
   for (const [method, pattern, handler] of routes) {
     const match = config.method === method && config.url.match(pattern)
     if (match) {
-      const body = config.data ? JSON.parse(config.data) : undefined
-      const data = structuredClone(handler({ body, params: config.params ?? {}, match, config }))
+      const body = typeof config.data === 'string' ? JSON.parse(config.data) : config.data
+      const out = await handler({ body, params: config.params ?? {}, match, config })
+      if (method !== 'get') {
+        try { localStorage.setItem(KEY, JSON.stringify(db)) } catch {
+          db = load()
+          fail(config, 507, 'Penyimpanan browser penuh. Hapus beberapa gambar lalu coba lagi.')
+        }
+      }
+      const data = structuredClone(out)
       return { data, status: 200, statusText: 'OK', headers: {}, config }
     }
   }

@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BarChart3, ChefHat, ClipboardPaste, CookingPot, Database, Home, LogOut } from 'lucide-react'
+import { BarChart3, ChefHat, ClipboardPaste, CookingPot, Database, Home, LogOut, UserCog } from 'lucide-react'
 import { sessionStore, useMock } from '@/api/client'
+import { ConfirmModal } from '@/components/ui/confirm'
 import { cn } from '@/lib/utils'
 
 const nav = [
@@ -17,8 +19,10 @@ export default function Layout() {
   const { pathname } = useLocation()
   const go = useNavigate()
   const user = sessionStore.get()?.user
-  const logout = () => { sessionStore.set(null); go('/login') }
-  const isActive = (to, base) => base ? pathname.startsWith(base) : pathname === to
+  const [askLogout, setAskLogout] = useState(false)
+  // Sesi hanya berakhir setelah pengguna menekan "Ya, Keluar" di modal konfirmasi.
+  const logout = () => { sessionStore.set(null); setAskLogout(false); go('/login', { replace: true }) }
+  const isActive = (to, base) => base ? pathname.startsWith(base) : to === '/' ? pathname === '/' || pathname.startsWith('/cabang/') : pathname === to
   return (
     <div className="min-h-dvh lg:pl-72">
       <aside className="fixed inset-y-4 left-4 hidden w-64 flex-col rounded-hero bg-white p-5 shadow-card lg:flex">
@@ -30,16 +34,18 @@ export default function Layout() {
         </nav>
         <div className="mt-auto rounded-card bg-sage p-4">
           <p className="text-sm font-extrabold">{user?.name}</p><p className="text-xs text-soft">{user?.role}</p>
-          <button onClick={logout} className="mt-3 flex h-11 items-center gap-2 text-sm font-bold text-forest"><LogOut size={16} />Keluar</button>
+          <NavLink to="/akun" className="mt-3 flex h-8 items-center gap-2 text-sm font-bold text-forest"><UserCog size={16} />Akun</NavLink>
+          <button onClick={() => setAskLogout(true)} className="mt-3 flex h-11 items-center gap-2 text-sm font-bold text-forest"><LogOut size={16} />Keluar</button>
         </div>
       </aside>
       <header className="flex items-center justify-between px-4 pt-4 lg:hidden">
         <Logo />
-        <button onClick={logout} aria-label="Keluar" className="grid h-11 w-11 place-items-center rounded-full bg-white text-forest shadow-card"><LogOut size={18} /></button>
+        <NavLink to="/akun" aria-label="Pengaturan akun" className="ml-auto mr-2 grid h-11 w-11 place-items-center rounded-full bg-white text-forest shadow-card"><UserCog size={18} /></NavLink>
+        <button onClick={() => setAskLogout(true)} aria-label="Keluar" className="grid h-11 w-11 place-items-center rounded-full bg-white text-forest shadow-card"><LogOut size={18} /></button>
       </header>
       <main className="mx-auto max-w-6xl px-4 pb-32 pt-5 md:px-8 lg:pb-12 lg:pt-8">
         <Outlet />
-        {useMock && <p className="mt-8 text-center text-xs text-soft">Mode demo: data contoh, perubahan hilang saat halaman dimuat ulang.</p>}
+        {useMock && <p className="mt-8 text-center text-xs text-soft">Mode demo: data hanya tersimpan di browser ini.</p>}
       </main>
       <nav aria-label="Navigasi bawah" className="fixed inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md grid-cols-5 rounded-[28px] border border-white bg-white/85 p-1.5 shadow-float backdrop-blur-xl lg:hidden">
         {nav.map(([to, label, Icon, base]) => { const on = isActive(to, base); return (
@@ -48,6 +54,7 @@ export default function Layout() {
             <span className={cn('whitespace-nowrap text-[10px] font-bold', on ? 'text-forest' : 'text-soft')}>{label}</span>
           </NavLink>) })}
       </nav>
+      <ConfirmModal open={askLogout} onClose={() => setAskLogout(false)} title="Keluar dari SiapMasak?" description="Apakah Anda yakin ingin mengakhiri sesi dan keluar dari akun Anda?" cancelLabel="Batal" confirmLabel="Ya, Keluar" onConfirm={logout} />
     </div>
   )
 }

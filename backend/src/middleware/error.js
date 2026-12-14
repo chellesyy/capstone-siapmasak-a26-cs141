@@ -1,11 +1,6 @@
-function errorHandler(err, req, res, next) {
+module.exports = (err, req, res, next) => {
   console.error(err);
-  const status = err.status || 500;
-  const msg = err.message || 'Terjadi kesalahan pada server.';
-  res.status(status).json({
-    message: msg,
-    error: msg,
+  res.status(err.status || 500).json({
+    error: err.status ? err.message : 'Terjadi kesalahan di server',
   });
-}
-
-module.exports = errorHandler;
+};
