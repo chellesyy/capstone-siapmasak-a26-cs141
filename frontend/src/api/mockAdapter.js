@@ -12,13 +12,32 @@ import { checkImage } from '../lib/assets'
 let db
 const KEY = 'sm.mockdb'
 const seed = () => ({
-  account: { email: user.email, name: user.name, role: user.role, pass: null },
+  account: { email: user.email, name: user.name, role: 'pemilik', pass: null },
+  accounts: [],
   menus: structuredClone(menuSeed),
   branches: structuredClone(branchSeed),
   reports: reportSeed.map(({ daysAgo, ...r }) => ({ ...r, date: addDays(isoDate(), -daysAgo) })),
 })
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? seed() } catch { return seed() } }
+const load = () => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(KEY))
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return seed()
+    const defaults = seed()
+    return {
+      ...defaults,
+      ...stored,
+      account: { ...defaults.account, ...(stored.account || {}) },
+      accounts: Array.isArray(stored.accounts) ? stored.accounts : [],
+      menus: Array.isArray(stored.menus) ? stored.menus : defaults.menus,
+      branches: Array.isArray(stored.branches) ? stored.branches : defaults.branches,
+      reports: Array.isArray(stored.reports) ? stored.reports : defaults.reports,
+    }
+  } catch {
+    return seed()
+  }
+}
 db = load()
+const saveDb = () => { try { localStorage.setItem(KEY, JSON.stringify(db)) } catch {} }
 
 const digest = async (text) => {
   if (!globalThis.crypto?.subtle) return btoa(encodeURIComponent(text))
@@ -26,7 +45,11 @@ const digest = async (text) => {
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 const passwordOk = async (p) => (db.account.pass ? (await digest(String(p))) === db.account.pass : p === user.password)
-const publicUser = () => ({ name: db.account.name, role: db.account.role, email: db.account.email })
+const publicUser = () => ({
+  name: db.account.name,
+  role: String(db.account.role).toLowerCase().includes('pemilik') ? 'pemilik' : db.account.role,
+  email: db.account.email,
+})
 
 // Gambar diperkecil (maks. 800 px, JPEG) supaya muat di localStorage yang kapasitasnya sekitar 5 MB.
 async function toDataUrl(file, config) {
@@ -109,10 +132,19 @@ function monitoring(id, { from = isoDate(), to }, config) {
 }
 
 const routes = [
-  ['post', /^\/auth\/login$/, async ({ body, config }) =>
-    body.email.trim().toLowerCase() === db.account.email && (await passwordOk(body.password))
-      ? { token: 'mock-token', user: publicUser() }
-      : fail(config, 401, 'Email atau kata sandi salah.')],
+  ['post', /^\/auth\/login$/, async ({ body, config }) => {
+    if (body.email.trim().toLowerCase() === db.account.email && (await passwordOk(body.password))) {
+      return { token: 'mock-token', user: publicUser() }
+    }
+    const identifier = body.email.trim().toLowerCase()
+    const account = db.accounts.find((a) => a.email.toLowerCase() === identifier || (a.username || '').toLowerCase() === identifier)
+    if (!account || !account.aktif) fail(config, 401, 'Email atau kata sandi salah.')
+    if (!account.pass || (await digest(body.password)) !== account.pass) fail(config, 401, 'Email atau kata sandi salah.')
+    return {
+      token: 'mock-manager-token',
+      user: { id: account.id, name: account.nama, nama: account.nama, email: account.email, role: 'kepala_cabang', cabang_id: account.cabang_id, nama_cabang: account.nama_cabang },
+    }
+  }],
   ['put', /^\/auth\/email$/, async ({ body, config }) => {
     const email = String(body.email || '').trim().toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(config, 400, 'Format email tidak valid.')
@@ -126,6 +158,41 @@ const routes = [
     if (!(await passwordOk(body.oldPassword))) fail(config, 400, 'Kata sandi saat ini salah.')
     db.account.pass = await digest(body.newPassword)
     return { message: 'Kata sandi diperbarui.' }
+  }],
+  ['get', /^\/auth\/me$/, () => ({ id: 1, nama: db.account.name, name: db.account.name, email: db.account.email, role: db.account.role, aktif: true })],
+  ['put', /^\/auth\/profile$/, async ({ body, config }) => {
+    if (!(await passwordOk(body.current_password))) fail(config, 401, 'Kata sandi saat ini salah')
+    db.account.name = body.nama || db.account.name
+    db.account.email = body.email || db.account.email
+    saveDb()
+    return { user: publicUser() }
+  }],
+  ['get', /^\/akun$/, () => db.accounts],
+  ['post', /^\/akun$/, async ({ body, config }) => {
+    if (db.accounts.some((a) => a.email.toLowerCase() === body.email.toLowerCase())) fail(config, 409, 'Email sudah digunakan')
+    if (db.accounts.some((a) => String(a.cabang_id) === String(body.cabang_id) && a.aktif)) fail(config, 409, 'Cabang sudah memiliki kepala cabang aktif')
+    const row = { id: `a-${Date.now()}`, nama: body.nama, email: body.email.toLowerCase(), username: body.username ? body.username.toLowerCase() : null, cabang_id: body.cabang_id, aktif: true, role: 'kepala_cabang', nama_cabang: db.branches.find((b) => String(b.id) === String(body.cabang_id))?.name, dibuat_pada: new Date().toISOString(), pass: await digest(body.password) }
+    db.accounts.push(row); saveDb(); return row
+  }],
+  ['put', /^\/akun\/([^/]+)$/, ({ body, match, config }) => {
+    const i = db.accounts.findIndex((a) => a.id === match[1])
+    if (i < 0) fail(config, 404, 'Akun tidak ditemukan')
+    if (body.cabang_id && db.accounts.some((a) => a.id !== match[1] && String(a.cabang_id) === String(body.cabang_id) && a.aktif)) fail(config, 409, 'Cabang sudah memiliki kepala cabang aktif')
+    db.accounts[i] = { ...db.accounts[i], ...body, nama_cabang: body.cabang_id ? db.branches.find((b) => String(b.id) === String(body.cabang_id))?.name : db.accounts[i].nama_cabang }
+    saveDb(); return db.accounts[i]
+  }],
+  ['patch', /^\/akun\/([^/]+)\/status$/, ({ body, match, config }) => {
+    const i = db.accounts.findIndex((a) => a.id === match[1])
+    if (i < 0) fail(config, 404, 'Akun tidak ditemukan')
+    db.accounts[i].aktif = body.aktif; saveDb(); return db.accounts[i]
+  }],
+  ['post', /^\/akun\/([^/]+)\/reset-password$/, async ({ body, match, config }) => {
+    const account = db.accounts.find((a) => a.id === match[1])
+    if (!account) fail(config, 404, 'Akun tidak ditemukan')
+    if (String(body.password || '').length < 8) fail(config, 400, 'Password baru minimal 8 karakter.')
+    account.pass = await digest(body.password)
+    saveDb()
+    return { message: 'Password berhasil direset' }
   }],
   ['post', /^\/menus\/([^/]+)\/image$/, async ({ body, match, config }) => {
     const m = menuById(match[1], config)

@@ -17,6 +17,6 @@ INSERT INTO menu (id, nama, harga_jual, modal_per_porsi, boleh_dijual_besok, akt
 ON CONFLICT (id) DO NOTHING;
 
 -- Password akun demo di bawah ini adalah: demo123
-INSERT INTO pengguna (email, password_hash) VALUES
-  ('pemilik@siapmasak.id', '$2b$10$wT.7kH/xL6xO9m.bH3yP4u8wB5yZ7A1c9E2f4G6h8J0k2L4m6N8p0')
+INSERT INTO pengguna (nama, email, password_hash, role, aktif) VALUES
+  ('Pemilik Usaha', 'pemilik@siapmasak.id', '$2b$10$HxXALhsQ4m5RVs1uRauaT.Nq0eXLyCkKMgOSkQBGc/f5pQV3c0CQ2', 'pemilik', TRUE)
 ON CONFLICT (email) DO NOTHING;

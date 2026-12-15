@@ -10,6 +10,8 @@ app.use(express.json({ limit: '5mb' }));
 app.get('/', (req, res) => res.json({ status: 'ok', service: 'SiapMasak API v1', dataset: db.synthetic ? 'synthetic' : 'operational' }));
 
 app.use('/api/v1/auth', require('./routes/auth'));
+app.use('/api/v1/akun', require('./routes/akun'));
+app.use('/api/v1/notifikasi', require('./routes/notifikasi'));
 app.use('/api/v1/cabang', require('./routes/cabang'));
 app.use('/api/v1/menu', require('./routes/menu'));
 app.use('/api/v1/laporan', require('./routes/laporan'));

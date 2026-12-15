@@ -3,6 +3,7 @@ const Joi = require('joi');
 const db = require('../db');
 const ml = require('../services/mlClient');
 const { pemilik, pemilikAtauBot } = require('../middleware/auth');
+const { kirimEmail } = require('../services/email');
 
 const skemaDraft = Joi.object({
   teks: Joi.string().min(5).required(),
@@ -25,6 +26,9 @@ const skemaEditItems = Joi.object({
 router.post('/draft', pemilikAtauBot, async (req, res, next) => {
   const { error, value } = skemaDraft.validate(req.body);
   if (error) return res.status(400).json({ error: error.message });
+  if (req.user?.role === 'kepala_cabang' && Number(req.user.cabang_id) !== Number(value.cabang_id)) {
+    return res.status(403).json({ error: 'Tidak dapat membuat laporan untuk cabang lain' });
+  }
 
   const tanggalStr = new Date(value.tanggal).toISOString().slice(0, 10);
   const klien = await db.connect();
@@ -38,12 +42,12 @@ router.post('/draft', pemilikAtauBot, async (req, res, next) => {
 
     await klien.query('BEGIN');
     const { rows } = await klien.query(
-      `INSERT INTO laporan (cabang_id, tanggal, omzet, belanja, sumber, teks_asli, status)
-       VALUES ($1, $2, $3, $4, $5, $6, 'draft')
+      `      INSERT INTO laporan (cabang_id, pengguna_id, tanggal, omzet, belanja, sumber, teks_asli, status)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, 'draft')
        ON CONFLICT (cabang_id, tanggal)
-       DO UPDATE SET omzet = $3, belanja = $4, sumber = $5, teks_asli = $6, status = 'draft'
+      DO UPDATE SET pengguna_id = $2, omzet = $4, belanja = $5, sumber = $6, teks_asli = $7, status = 'draft'
        RETURNING id`,
-      [value.cabang_id, tanggalStr, hasil.omzet, hasil.belanja, value.sumber, value.teks]
+      [value.cabang_id, req.user?.id || null, tanggalStr, hasil.omzet, hasil.belanja, value.sumber, value.teks]
     );
     const id = rows[0].id;
 
@@ -69,9 +73,50 @@ router.post('/draft', pemilikAtauBot, async (req, res, next) => {
 
 router.post('/:id/konfirmasi', pemilikAtauBot, async (req, res, next) => {
   try {
-    const { rows } = await db.query("UPDATE laporan SET status = 'final' WHERE id = $1 RETURNING id, cabang_id, tanggal, status", [req.params.id]);
+    if (req.user?.role === 'kepala_cabang') {
+      const owned = await db.query('SELECT cabang_id FROM laporan WHERE id = $1', [req.params.id]);
+      if (!owned.rows[0] || Number(owned.rows[0].cabang_id) !== Number(req.user.cabang_id)) {
+        return res.status(403).json({ error: 'Tidak dapat mengelola laporan cabang lain' });
+      }
+    }
+    const { rows } = await db.query("UPDATE laporan SET status = 'final' WHERE id = $1 RETURNING id, cabang_id, tanggal, status, omzet", [req.params.id]);
     if (!rows[0]) return res.status(404).json({ error: 'Laporan tidak ditemukan' });
-    res.json(rows[0]);
+    const laporan = rows[0];
+    try {
+      const cabang = await db.query('SELECT nama FROM cabang WHERE id = $1', [laporan.cabang_id]);
+      const totals = await db.query(
+        `SELECT COALESCE(SUM(li.dimasak),0)::INTEGER AS dimasak,
+                COALESCE(SUM(li.dimasak-li.sisa),0)::INTEGER AS terjual,
+                COALESCE(SUM(li.sisa),0)::INTEGER AS sisa,
+                COALESCE(SUM(CASE WHEN NOT m.boleh_dijual_besok THEN li.sisa*m.modal_per_porsi ELSE 0 END),0)::INTEGER AS waste
+         FROM laporan_item li JOIN menu m ON m.id=li.menu_id
+         WHERE li.laporan_id=$1`,
+        [laporan.id]
+      );
+      const t = totals.rows[0];
+      await kirimEmail({
+        jenis: 'laporan_harian',
+        kunciDedupe: `${laporan.cabang_id}:${laporan.tanggal}`,
+        cabangId: laporan.cabang_id,
+        laporanId: laporan.id,
+        subject: `Laporan harian masuk - ${cabang.rows[0]?.nama || 'Cabang'}`,
+        html: `<h2>Laporan harian masuk</h2><p>Cabang: ${cabang.rows[0]?.nama || '-'}</p><p>Tanggal: ${laporan.tanggal}</p><p>Produksi: ${t.dimasak} porsi</p><p>Terjual: ${t.terjual} porsi</p><p>Sisa: ${t.sisa} porsi</p><p>Omzet: Rp${Number(laporan.omzet).toLocaleString('id-ID')}</p><p>Food waste: Rp${Number(t.waste).toLocaleString('id-ID')}</p><p>Status: Final</p><p><a href="${process.env.FRONTEND_URL || ''}/cabang/${laporan.cabang_id}">Lihat Detail di Dashboard</a></p>`,
+      });
+      const wasteLimit = Number(process.env.FOOD_WASTE_LIMIT_RUPIAH || 0);
+      if (wasteLimit > 0 && Number(t.waste) >= wasteLimit) {
+        await kirimEmail({
+          jenis: 'food_waste',
+          kunciDedupe: `${laporan.cabang_id}:${laporan.tanggal}`,
+          cabangId: laporan.cabang_id,
+          laporanId: laporan.id,
+          subject: `Peringatan food waste - ${cabang.rows[0]?.nama || 'Cabang'}`,
+          html: `<h2>Peringatan Food Waste</h2><p>Cabang: ${cabang.rows[0]?.nama || '-'}</p><p>Tanggal: ${laporan.tanggal}</p><p>Estimasi kerugian: Rp${Number(t.waste).toLocaleString('id-ID')}</p><p>Evaluasi rencana produksi pada cabang ini.</p>`,
+        });
+      }
+    } catch (_) {
+      // Kegagalan email tidak boleh menggagalkan penyimpanan laporan.
+    }
+    res.json(laporan);
   } catch (e) { next(e); }
 });
 
@@ -82,8 +127,12 @@ router.put('/:id', pemilikAtauBot, async (req, res, next) => {
   const klien = await db.connect();
   try {
     await klien.query('BEGIN');
-    const cek = await klien.query('SELECT id, omzet, belanja FROM laporan WHERE id = $1', [req.params.id]);
+    const cek = await klien.query('SELECT id, omzet, belanja, cabang_id FROM laporan WHERE id = $1', [req.params.id]);
     if (!cek.rows[0]) { await klien.query('ROLLBACK'); return res.status(404).json({ error: 'Laporan tidak ditemukan' }); }
+    if (req.user?.role === 'kepala_cabang' && Number(cek.rows[0].cabang_id) !== Number(req.user.cabang_id)) {
+      await klien.query('ROLLBACK');
+      return res.status(403).json({ error: 'Tidak dapat mengelola laporan cabang lain' });
+    }
 
     const omzetBaru = value.omzet !== undefined ? value.omzet : cek.rows[0].omzet;
     const belanjaBaru = value.belanja !== undefined ? value.belanja : cek.rows[0].belanja;
@@ -101,6 +150,10 @@ router.put('/:id', pemilikAtauBot, async (req, res, next) => {
 router.get('/', pemilik, async (req, res, next) => {
   try {
     const kondisi = ['l.is_sintetis IS FALSE'], params = [];
+    if (req.user.role === 'kepala_cabang') {
+      params.push(req.user.cabang_id);
+      kondisi.push(`l.cabang_id = $${params.length}`);
+    }
     if (req.query.cabang_id) { params.push(Number(req.query.cabang_id)); kondisi.push(`l.cabang_id = $${params.length}`); }
     if (req.query.dari) { params.push(req.query.dari); kondisi.push(`l.tanggal >= $${params.length}`); }
     if (req.query.sampai) { params.push(req.query.sampai); kondisi.push(`l.tanggal <= $${params.length}`); }

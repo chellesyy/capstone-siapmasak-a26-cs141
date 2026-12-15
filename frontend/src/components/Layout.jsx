@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BarChart3, ChefHat, ClipboardPaste, CookingPot, Database, Home, LogOut, UserCog } from 'lucide-react'
-import { sessionStore } from '@/api/client'
+import { BarChart3, ChefHat, ClipboardPaste, CookingPot, Database, Home, LogOut, Store, UserCog, Users } from 'lucide-react'
+import { sessionStore, useMock } from '@/api/client'
 import { ConfirmModal } from '@/components/ui/confirm'
 import { cn } from '@/lib/utils'
 
 const nav = [
-  ['/', 'Beranda', Home], ['/grafik', 'Grafik', BarChart3], ['/rencana', 'Rencana', ChefHat],
+  ['/', 'Beranda', Home], ['/rincian-cabang', 'Rincian Cabang', Store], ['/grafik', 'Grafik', BarChart3], ['/rencana', 'Rencana', ChefHat],
   ['/tempel', 'Tempel', ClipboardPaste], ['/data-master/menu', 'Data Master', Database, '/data-master'],
 ]
 export const Logo = ({ className }) => (
@@ -19,6 +19,10 @@ export default function Layout() {
   const { pathname } = useLocation()
   const go = useNavigate()
   const user = sessionStore.get()?.user
+  const owner = user?.role === 'pemilik'
+  const visibleNav = owner
+    ? [...nav, ['/manajemen-akun', 'Kelola Akun', Users]]
+    : nav
   const [askLogout, setAskLogout] = useState(false)
   // Sesi hanya berakhir setelah pengguna menekan "Ya, Keluar" di modal konfirmasi.
   const logout = () => { sessionStore.set(null); setAskLogout(false); go('/login', { replace: true }) }
@@ -28,7 +32,7 @@ export default function Layout() {
       <aside className="fixed inset-y-4 left-4 hidden w-64 flex-col rounded-hero bg-white p-5 shadow-card lg:flex">
         <Logo />
         <nav aria-label="Navigasi utama" className="mt-8 grid gap-1.5">
-          {nav.map(([to, label, Icon, base]) => (
+          {visibleNav.map(([to, label, Icon, base]) => (
             <NavLink key={to} to={to} className={cn('flex h-12 items-center gap-3 rounded-full px-4 text-sm font-bold transition', isActive(to, base) ? 'bg-forest text-white shadow-card' : 'text-soft hover:bg-sage hover:text-forest')}><Icon size={19} />{label}</NavLink>
           ))}
         </nav>
@@ -45,9 +49,10 @@ export default function Layout() {
       </header>
       <main className="mx-auto max-w-6xl px-4 pb-32 pt-5 md:px-8 lg:pb-12 lg:pt-8">
         <Outlet />
+        {useMock && <p className="mt-8 text-center text-xs text-soft">Mode demo: data hanya tersimpan di browser ini.</p>}
       </main>
-      <nav aria-label="Navigasi bawah" className="fixed inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md grid-cols-5 rounded-[28px] border border-white bg-white/85 p-1.5 shadow-float backdrop-blur-xl lg:hidden">
-        {nav.map(([to, label, Icon, base]) => { const on = isActive(to, base); return (
+      <nav aria-label="Navigasi bawah" className={cn('fixed inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md rounded-[28px] border border-white bg-white/85 p-1.5 shadow-float backdrop-blur-xl lg:hidden', visibleNav.length > 6 ? 'grid-cols-7' : 'grid-cols-6')}>
+        {visibleNav.map(([to, label, Icon, base]) => { const on = isActive(to, base); return (
           <NavLink key={to} to={to} className="flex min-w-0 flex-col items-center gap-0.5 py-1">
             <span className={cn('grid h-9 w-12 place-items-center rounded-full transition-all duration-200', on ? 'bg-forest text-white shadow-card' : 'text-soft')}><Icon size={19} /></span>
             <span className={cn('whitespace-nowrap text-[10px] font-bold', on ? 'text-forest' : 'text-soft')}>{label}</span>
