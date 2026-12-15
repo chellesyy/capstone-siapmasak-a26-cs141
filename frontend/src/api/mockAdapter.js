@@ -111,10 +111,18 @@ function monitoring(id, { from = isoDate(), to }, config) {
 }
 
 const routes = [
-  ['post', /^\/auth\/login$/, async ({ body, config }) =>
-    body.email.trim().toLowerCase() === db.account.email && (await passwordOk(body.password))
-      ? { token: 'mock-token', user: publicUser() }
-      : fail(config, 401, 'Email atau kata sandi salah.')],
+  ['post', /^\/auth\/login$/, async ({ body, config }) => {
+    if (body.email.trim().toLowerCase() === db.account.email && (await passwordOk(body.password))) {
+      return { token: 'mock-token', user: publicUser() }
+    }
+    const account = db.accounts.find((a) => a.email.toLowerCase() === body.email.trim().toLowerCase())
+    if (!account || !account.aktif) fail(config, 401, 'Email atau kata sandi salah.')
+    if (!account.pass || (await digest(body.password)) !== account.pass) fail(config, 401, 'Email atau kata sandi salah.')
+    return {
+      token: 'mock-manager-token',
+      user: { id: account.id, name: account.nama, nama: account.nama, email: account.email, role: 'kepala_cabang', cabang_id: account.cabang_id, nama_cabang: account.nama_cabang },
+    }
+  }],
   ['put', /^\/auth\/email$/, async ({ body, config }) => {
     const email = String(body.email || '').trim().toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(config, 400, 'Format email tidak valid.')
@@ -138,14 +146,16 @@ const routes = [
     return { user: publicUser() }
   }],
   ['get', /^\/akun$/, () => db.accounts],
-  ['post', /^\/akun$/, ({ body, config }) => {
+  ['post', /^\/akun$/, async ({ body, config }) => {
     if (db.accounts.some((a) => a.email.toLowerCase() === body.email.toLowerCase())) fail(config, 409, 'Email sudah digunakan')
-    const row = { id: `a-${Date.now()}`, nama: body.nama, email: body.email.toLowerCase(), cabang_id: body.cabang_id, aktif: true, role: 'kepala_cabang', nama_cabang: db.branches.find((b) => String(b.id) === String(body.cabang_id))?.name }
+    if (db.accounts.some((a) => String(a.cabang_id) === String(body.cabang_id) && a.aktif)) fail(config, 409, 'Cabang sudah memiliki kepala cabang aktif')
+    const row = { id: `a-${Date.now()}`, nama: body.nama, email: body.email.toLowerCase(), cabang_id: body.cabang_id, aktif: true, role: 'kepala_cabang', nama_cabang: db.branches.find((b) => String(b.id) === String(body.cabang_id))?.name, dibuat_pada: new Date().toISOString(), pass: await digest(body.password) }
     db.accounts.push(row); saveDb(); return row
   }],
   ['put', /^\/akun\/([^/]+)$/, ({ body, match, config }) => {
     const i = db.accounts.findIndex((a) => a.id === match[1])
     if (i < 0) fail(config, 404, 'Akun tidak ditemukan')
+    if (body.cabang_id && db.accounts.some((a) => a.id !== match[1] && String(a.cabang_id) === String(body.cabang_id) && a.aktif)) fail(config, 409, 'Cabang sudah memiliki kepala cabang aktif')
     db.accounts[i] = { ...db.accounts[i], ...body, nama_cabang: body.cabang_id ? db.branches.find((b) => String(b.id) === String(body.cabang_id))?.name : db.accounts[i].nama_cabang }
     saveDb(); return db.accounts[i]
   }],
@@ -154,8 +164,12 @@ const routes = [
     if (i < 0) fail(config, 404, 'Akun tidak ditemukan')
     db.accounts[i].aktif = body.aktif; saveDb(); return db.accounts[i]
   }],
-  ['post', /^\/akun\/([^/]+)\/reset-password$/, ({ match, config }) => {
-    if (!db.accounts.find((a) => a.id === match[1])) fail(config, 404, 'Akun tidak ditemukan')
+  ['post', /^\/akun\/([^/]+)\/reset-password$/, async ({ body, match, config }) => {
+    const account = db.accounts.find((a) => a.id === match[1])
+    if (!account) fail(config, 404, 'Akun tidak ditemukan')
+    if (String(body.password || '').length < 8) fail(config, 400, 'Password baru minimal 8 karakter.')
+    account.pass = await digest(body.password)
+    saveDb()
     return { message: 'Password berhasil direset' }
   }],
   ['post', /^\/menus\/([^/]+)\/image$/, async ({ body, match, config }) => {

@@ -18,5 +18,5 @@ ON CONFLICT (id) DO NOTHING;
 
 -- Password akun demo di bawah ini adalah: demo123
 INSERT INTO pengguna (nama, email, password_hash, role, aktif) VALUES
-  ('Pemilik Usaha', 'pemilik@siapmasak.id', '$2b$10$kion4RQ9O8ov1RHkWP4E1.WvqK7G2csWBygma.Nu4Ai4tufSYBUiq', 'pemilik', TRUE)
+  ('Pemilik Usaha', 'pemilik@siapmasak.id', '$2b$10$HxXALhsQ4m5RVs1uRauaT.Nq0eXLyCkKMgOSkQBGc/f5pQV3c0CQ2', 'pemilik', TRUE)
 ON CONFLICT (email) DO NOTHING;
