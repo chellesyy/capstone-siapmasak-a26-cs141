@@ -2,7 +2,8 @@ CREATE TABLE IF NOT EXISTS cabang (
   id SERIAL PRIMARY KEY,
   nama TEXT NOT NULL,
   jenis TEXT NOT NULL CHECK (jenis IN ('kota', 'kampung')),
-  no_wa_pelapor TEXT
+  no_wa_pelapor TEXT,
+  aktif BOOLEAN NOT NULL DEFAULT TRUE
 );
 
 CREATE TABLE IF NOT EXISTS menu (
@@ -14,9 +15,21 @@ CREATE TABLE IF NOT EXISTS menu (
   aktif BOOLEAN NOT NULL DEFAULT TRUE
 );
 
+CREATE TABLE IF NOT EXISTS pengguna (
+  id SERIAL PRIMARY KEY,
+  nama TEXT NOT NULL DEFAULT 'Pengguna',
+  email TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'kepala_cabang' CHECK (role IN ('pemilik', 'kepala_cabang')),
+  cabang_id INTEGER REFERENCES cabang(id),
+  aktif BOOLEAN NOT NULL DEFAULT TRUE,
+  dibuat_pada TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS laporan (
   id SERIAL PRIMARY KEY,
   cabang_id INTEGER REFERENCES cabang(id),
+  pengguna_id INTEGER REFERENCES pengguna(id),
   tanggal DATE NOT NULL,
   omzet INTEGER NOT NULL,
   belanja INTEGER NOT NULL,
@@ -55,10 +68,4 @@ CREATE TABLE IF NOT EXISTS rencana_masak (
   batas_atas INTEGER NOT NULL,
   model TEXT NOT NULL,
   dibuat_pada TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS pengguna (
-  id SERIAL PRIMARY KEY,
-  email TEXT UNIQUE NOT NULL,
-  password_hash TEXT NOT NULL
 );

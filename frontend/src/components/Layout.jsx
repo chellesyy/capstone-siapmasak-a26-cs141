@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BarChart3, ChefHat, ClipboardPaste, CookingPot, Database, Home, LogOut, UserCog } from 'lucide-react'
+import { BarChart3, ChefHat, ClipboardPaste, CookingPot, Database, Home, LogOut, Store, UserCog } from 'lucide-react'
 import { sessionStore, useMock } from '@/api/client'
 import { ConfirmModal } from '@/components/ui/confirm'
 import { cn } from '@/lib/utils'
 
 const nav = [
-  ['/', 'Beranda', Home], ['/grafik', 'Grafik', BarChart3], ['/rencana', 'Rencana', ChefHat],
+  ['/', 'Beranda', Home], ['/rincian-cabang', 'Rincian Cabang', Store], ['/grafik', 'Grafik', BarChart3], ['/rencana', 'Rencana', ChefHat],
   ['/tempel', 'Tempel', ClipboardPaste], ['/data-master/menu', 'Data Master', Database, '/data-master'],
 ]
 export const Logo = ({ className }) => (
@@ -47,7 +47,7 @@ export default function Layout() {
         <Outlet />
         {useMock && <p className="mt-8 text-center text-xs text-soft">Mode demo: data hanya tersimpan di browser ini.</p>}
       </main>
-      <nav aria-label="Navigasi bawah" className="fixed inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md grid-cols-5 rounded-[28px] border border-white bg-white/85 p-1.5 shadow-float backdrop-blur-xl lg:hidden">
+      <nav aria-label="Navigasi bawah" className="fixed inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md grid-cols-6 rounded-[28px] border border-white bg-white/85 p-1.5 shadow-float backdrop-blur-xl lg:hidden">
         {nav.map(([to, label, Icon, base]) => { const on = isActive(to, base); return (
           <NavLink key={to} to={to} className="flex min-w-0 flex-col items-center gap-0.5 py-1">
             <span className={cn('grid h-9 w-12 place-items-center rounded-full transition-all duration-200', on ? 'bg-forest text-white shadow-card' : 'text-soft')}><Icon size={19} /></span>

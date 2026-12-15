@@ -9,6 +9,7 @@ import Tempel from './pages/Tempel'
 import MenuPage from './pages/MenuPage'
 import CabangPage from './pages/CabangPage'
 import CabangDetail from './pages/CabangDetail'
+import RincianCabang from './pages/RincianCabang'
 
 import Akun from './pages/Akun'
 
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="data-master/menu" element={<MenuPage />} />
         <Route path="data-master/cabang" element={<CabangPage />} />
         <Route path="cabang/:id" element={<CabangDetail />} />
+        <Route path="rincian-cabang" element={<RincianCabang />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
