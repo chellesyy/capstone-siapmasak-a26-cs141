@@ -5,6 +5,7 @@ const store = require('../services/webStore');
 const stats = require('../services/webStats');
 const ml = require('../services/mlClient');
 const cookingPlan = require('../services/webPlan');
+const branchIds = require('../services/branchIds');
 
 const router = express.Router();
 router.use(pemilik);
@@ -31,6 +32,7 @@ const menuInput = Joi.object({
   category: Joi.string().trim().max(50),
   active: Joi.boolean(),
   canResell: Joi.boolean(),
+  branchIds: Joi.array().items(id).unique().min(1),
 });
 const reportInput = Joi.object({
   ...reportKey,
@@ -47,6 +49,20 @@ const photo = express.raw({ type: photoTypes, limit: '3mb' });
 
 function fail(status, message) {
   throw Object.assign(new Error(message), { status });
+}
+
+function branchScope(req, requested) {
+  if (req.user.role !== 'kepala_cabang') return requested;
+  const ownBranchId = req.user.cabang_id;
+  if (!ownBranchId) fail(403, 'Akun belum terhubung dengan cabang.');
+  if (requested != null && String(requested) !== String(ownBranchId)) {
+    fail(403, 'Tidak dapat mengakses data cabang lain.');
+  }
+  return String(ownBranchId);
+}
+
+function ownerOnly(req) {
+  if (req.user.role !== 'pemilik') fail(403, 'Akses khusus pemilik usaha.');
 }
 
 function validate(schema, input) {
@@ -81,6 +97,7 @@ function validImage(buffer, mime) {
 
 for (const resource of ['branches', 'menus']) {
   router.post('/' + resource + '/:id/image', photo, handle(async (req, res) => {
+    ownerOnly(req);
     const mime = req.is(photoTypes);
     if (!validImage(req.body, mime)) fail(415, 'Pilih gambar JPG, PNG, atau WebP yang valid.');
     const entry = await store.setImage(resource, req.params.id, 'data:' + mime + ';base64,' + req.body.toString('base64'));
@@ -88,6 +105,7 @@ for (const resource of ['branches', 'menus']) {
     res.json(entry);
   }));
   router.delete('/' + resource + '/:id/image', handle(async (req, res) => {
+    ownerOnly(req);
     const entry = await store.setImage(resource, req.params.id, null);
     if (!entry) fail(404, 'Data tidak ditemukan.');
     res.json(entry);
@@ -95,16 +113,16 @@ for (const resource of ['branches', 'menus']) {
 }
 
 router.get('/branches', handle(async (req, res) => {
-  if (req.user.role === 'kepala_cabang') {
-    return res.json(req.user.cabang_id ? await store.branches(String(req.user.cabang_id)) : []);
-  }
-  res.json(await store.branches());
+  const branchId = branchScope(req);
+  res.json(branchId ? await store.branches(branchId) : await store.branches());
 }));
 router.post('/branches', handle(async (req, res) => {
+  ownerOnly(req);
   const value = validate(branchInput.fork(['name', 'code'], (field) => field.required()), req.body);
   res.status(201).json(await store.saveBranch(null, { address: '', manager: '', closing: '21:00', active: true, ...value }));
 }));
 router.put('/branches/:id', handle(async (req, res) => {
+  ownerOnly(req);
   const current = await requireBranch(req.params.id);
   const values = validate(branchInput.min(1), req.body);
   const updated = await store.saveBranch(req.params.id, { ...current, ...values });
@@ -119,26 +137,43 @@ router.get('/branches/:id/monitoring', handle(async (req, res) => {
   if (from > to || to > stats.today() || Date.parse(to) - Date.parse(from) >= 366 * 86400000) {
     fail(400, 'Pilih rentang sampai hari ini, maksimal 366 hari.');
   }
-  const branch = await requireBranch(req.params.id);
+  const branch = await requireBranch(branchScope(req, req.params.id));
   res.json(stats.monitoring(branch, await store.reports(from, to, branch.id), from, to));
 }));
 
-router.get('/menus', handle(async (_req, res) => res.json(await store.menus())));
+router.get('/menus', handle(async (req, res) => {
+  const branchId = branchScope(req);
+  const menus = await store.menus(undefined, branchId);
+  if (req.user.role === 'kepala_cabang') {
+    return res.json(menus.filter((menu) => menu.active).map(({ id, name, active }) => ({ id, name, active })));
+  }
+  res.json(menus);
+}));
 router.post('/menus', handle(async (req, res) => {
-  const value = validate(menuInput.fork(['name', 'price', 'cost', 'category'], (field) => field.required()), req.body);
+  ownerOnly(req);
+  const value = validate(menuInput.fork(['name', 'price', 'cost', 'category', 'branchIds'], (field) => field.required()), req.body);
   if (value.cost > value.price) fail(400, 'Modal tidak boleh melebihi harga jual.');
+  const branchIds = new Set((await store.branches()).map((branch) => String(branch.id)));
+  if (value.branchIds.some((branchId) => !branchIds.has(String(branchId)))) fail(400, 'Pilih cabang yang tersedia.');
   res.status(201).json(await store.saveMenu(null, { active: true, canResell: false, ...value }));
 }));
 router.put('/menus/:id', handle(async (req, res) => {
+  ownerOnly(req);
   const [current] = await store.menus(req.params.id);
   if (!current) fail(404, 'Menu tidak ditemukan.');
-  const value = { ...current, ...validate(menuInput.min(1), req.body) };
+  const updates = validate(menuInput.min(1), req.body);
+  if (updates.branchIds) {
+    const branchIds = new Set((await store.branches()).map((branch) => String(branch.id)));
+    if (updates.branchIds.some((branchId) => !branchIds.has(String(branchId)))) fail(400, 'Pilih cabang yang tersedia.');
+  }
+  const value = { ...current, ...updates };
   if (value.cost > value.price) fail(400, 'Modal tidak boleh melebihi harga jual.');
   const updated = await store.saveMenu(req.params.id, value);
   if (!updated) fail(404, 'Menu tidak ditemukan.');
   res.json(updated);
 }));
 router.delete('/menus/:id', handle(async (req, res) => {
+  ownerOnly(req);
   const menu = await store.archiveMenu(req.params.id);
   if (!menu) {
     const [current] = await store.menus(req.params.id);
@@ -150,34 +185,42 @@ router.delete('/menus/:id', handle(async (req, res) => {
 
 router.get('/dashboard', handle(async (req, res) => {
   const { date: target = stats.today() } = validate(Joi.object({ date }), req.query);
-  const [branches, reports] = await Promise.all([store.branches(), store.reports(stats.addDays(target, -6), target)]);
+  const branchId = branchScope(req);
+  const [branches, reports] = await Promise.all([
+    store.branches(branchId),
+    store.reports(stats.addDays(target, -6), target, branchId),
+  ]);
   res.json(stats.dashboard(branches, reports, target));
 }));
 router.get('/analytics', handle(async (req, res) => {
-  const { days, branchId } = validate(Joi.object({ days: Joi.number().integer().min(1).max(366).default(7), branchId: id }), req.query);
+  const { days, branchId: requestedBranchId } = validate(Joi.object({ days: Joi.number().integer().min(1).max(366).default(7), branchId: id }), req.query);
+  const branchId = branchScope(req, requestedBranchId);
   const to = stats.today(), from = stats.addDays(to, 1 - days);
   res.json(stats.analytics(await store.reports(from, to, branchId), from, to));
 }));
 router.get('/recommendations', handle(async (req, res) => {
-  const { branchId, date: target } = validate(Joi.object(reportKey), req.query);
+  const { branchId: requestedBranchId, date: target } = validate(Joi.object(reportKey), req.query);
+  const branchId = branchScope(req, requestedBranchId);
+  await requireBranch(branchId);
   res.json((await cookingPlan(branchId, target)).items);
 }));
 
 router.get('/reports', handle(async (req, res) => {
-  const { branchId, date: target } = validate(Joi.object(reportKey), req.query);
+  const { branchId: requestedBranchId, date: target } = validate(Joi.object(reportKey), req.query);
+  const branchId = branchScope(req, requestedBranchId);
   res.json({ exists: await store.reportExists(branchId, target) });
 }));
 
 router.post('/reports/parse', handle(async (req, res) => {
-  const { branchId, date: target, text } = validate(Joi.object({
+  const { branchId: requestedBranchId, date: target, text } = validate(Joi.object({
     ...reportKey, text: Joi.string().trim().min(1).max(12000).required(),
   }), req.body);
+  const branchId = branchScope(req, requestedBranchId);
   const branch = await requireBranch(branchId);
   if (!branch.active) fail(409, 'Cabang sudah nonaktif.');
-  const number = /^c?\d+$/.test(branchId) ? Number(branchId.replace(/^c/, '')) : 1;
   const [result, menus] = await Promise.all([
-    ml.parse({ teks: text, cabang_id: number > 0 ? number : 1, tanggal: target }),
-    store.menus(),
+    ml.parse({ teks: text, cabang_id: await branchIds.toContractBranchId(branchId), tanggal: target }),
+    store.menus(undefined, branchId),
   ]);
   const active = menus.filter((menu) => menu.active);
   const norm = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -198,8 +241,9 @@ router.post('/reports/parse', handle(async (req, res) => {
 
 router.post('/reports', handle(async (req, res) => {
   const value = validate(reportInput, req.body);
+  const branchId = branchScope(req, value.branchId);
   if (value.date > stats.today()) fail(400, 'Tanggal laporan tidak boleh di masa depan.');
-  const [branch, allMenus] = await Promise.all([requireBranch(value.branchId), store.menus()]);
+  const [branch, allMenus] = await Promise.all([requireBranch(branchId), store.menus(undefined, branchId)]);
   if (!branch.active) fail(409, 'Cabang sudah nonaktif.');
   const menus = new Map(allMenus.filter((menu) => menu.active).map((menu) => [menu.id, menu]));
   const items = value.items.map((item) => {
@@ -209,7 +253,7 @@ router.post('/reports', handle(async (req, res) => {
     return { ...item, price: menu.price, cost: menu.canResell ? 0 : menu.cost, rawCost: menu.cost };
   });
   const totals = stats.summarize(items);
-  await store.saveReport({ ...value, items }, totals);
+  await store.saveReport({ ...value, branchId, items }, totals);
   res.json(totals);
 }));
 

@@ -17,3 +17,25 @@ ALTER TABLE menu
   ADD COLUMN IF NOT EXISTS boleh_dijual_besok boolean NOT NULL DEFAULT false;
 
 ALTER TABLE laporan ADD COLUMN IF NOT EXISTS is_sintetis boolean;
+
+DO $$
+DECLARE
+  branch_id_type TEXT;
+BEGIN
+  SELECT format_type(att.atttypid, att.atttypmod)
+  INTO branch_id_type
+  FROM pg_attribute att
+  WHERE att.attrelid = 'cabang'::regclass
+    AND att.attname = 'id'
+    AND NOT att.attisdropped;
+
+  EXECUTE format(
+    'CREATE TABLE IF NOT EXISTS menu_cabang (
+      menu_id text NOT NULL REFERENCES menu(id) ON DELETE CASCADE,
+      cabang_id %s NOT NULL REFERENCES cabang(id) ON DELETE CASCADE,
+      PRIMARY KEY (menu_id, cabang_id)
+    )',
+    branch_id_type
+  );
+END $$;
+CREATE INDEX IF NOT EXISTS menu_cabang_by_branch_idx ON menu_cabang(cabang_id, menu_id);

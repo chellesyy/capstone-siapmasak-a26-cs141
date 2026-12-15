@@ -16,7 +16,17 @@ Perintah ini menyalakan website, backend, dan ML API di port 5173, 3000, dan 800
 
 Website memakai REST API `/api/v1` melalui proxy Vite dan membaca laporan operasional dari PostgreSQL. Jalankan `npm --prefix backend run migrate:web` sekali pada database yang sudah disiapkan. Migrasi menambah metadata web tanpa menghapus laporan. Ringkasan web hanya memakai laporan yang bertanda `is_sintetis = false`; laporan sintetis dan laporan lama yang belum mempunyai penanda tetap tersimpan.
 
-Untuk database lama, jalankan `backend/db/migration-roles-accounts-email.sql` sekali melalui SQL editor Supabase sebelum memakai pengelolaan akun dan notifikasi. Migrasi ini mempertahankan password akun yang sudah ada. Database baru dapat dibuat dari `backend/db/schema.sql`, lalu diisi dengan `backend/db/seed.sql`.
+Untuk pengujian backend tanpa layanan AI, atur `MOCK_ML=true` di `backend/.env`; backend memakai fixture JSON kontrak. Atur `MOCK_ML=false` dan `ML_API_URL` hanya saat ML API tersedia. Agar frontend memakai backend (bukan adapter simulasi), atur `VITE_USE_MOCK=false` di `frontend/.env`; API lokal diteruskan melalui proxy Vite. File `.env` tidak boleh di-commit. Untuk deploy, `FRONTEND_URL` backend harus berisi origin frontend yang diizinkan.
+
+`npm --prefix backend test` menjalankan tes terisolasi yang aman tanpa database. Tes integrasi laporan dijalankan terpisah dengan `npm --prefix backend run test:integration` dan wajib memakai database khusus pengujian melalui `TEST_DATABASE_URL`, bukan database produksi.
+
+Pemilik dapat menetapkan menu ke satu atau beberapa cabang melalui Data Master > Menu. Akun kepala cabang hanya dapat melihat nama menu yang ditetapkan untuk cabangnya, ringkasan dan laporan cabangnya, serta mengirim laporan untuk cabangnya. Pastikan migrasi web dijalankan agar relasi menu-cabang tersedia.
+
+Untuk database lama, jalankan berurutan `npm --prefix backend run migrate:roles`, `npm --prefix backend run migrate:web`, lalu `npm --prefix backend run migrate:fs1-compat`. Migrasi menambahkan metadata tanpa menghapus laporan lama, menyinkronkan kolom legacy dengan kolom kontrak FS1, dan memberi ID API numerik stabil. Untuk data saat ini, pemetaannya `c1`–`c4` ke `1`–`4`. Password hash yang ada dipertahankan. Database baru dapat dibuat dari `backend/db/schema.sql`, lalu diisi dengan `backend/db/seed.sql`.
+
+Migrasi kompatibilitas menambah kolom alias dan trigger agar endpoint web dan FS1 bekerja pada database yang sama; laporan lama tetap tersimpan. Laporan lama yang `is_sintetis`-nya belum diverifikasi tetap tidak masuk rekap operasional sampai nilainya diklasifikasikan. Relasi `menu_cabang` tidak diisi otomatis—pemilik harus menetapkan menu ke cabang di Data Master > Menu.
+
+Impor data sintetis membutuhkan `data/seed/laporan.csv` dan `data/seed/laporan_item.csv`, lalu dapat dijalankan dengan `npm --prefix backend run import:csv`. CSV sumber Fadilah belum disertakan di repository; jangan menggantinya dengan data nyata yang direka.
 
 ## Demo Rencana Masak dan Grafik
 
@@ -50,7 +60,7 @@ Isi `GEMINI_API_KEY` di `ml/ml-api/.env`, lalu jalankan ulang ML API. Endpoint `
 
 ## Akses API
 - **Base URL:** `http://localhost:3000/api/v1`
-- **Login pemilik (`POST /auth/login`):** gunakan akun pemilik yang sudah terdaftar di database.
+- **Login (`POST /auth/login`):** pemilik dan kepala cabang masuk dengan akun yang terdaftar. Kepala cabang dibatasi ke cabang pada akunnya.
 - **Header Bot WhatsApp:** `x-bot-key: kunci_bot_wa_siapmasak_2026`
 
 ## Daftar Endpoint Utama

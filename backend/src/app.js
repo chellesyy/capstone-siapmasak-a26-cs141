@@ -4,7 +4,23 @@ const cors = require('cors');
 const db = require('./db');
 
 const app = express();
-app.use(cors({ origin: process.env.FRONTEND_URL || '*' }));
+const defaultDevOrigins = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:5174',
+  'http://127.0.0.1:5174',
+];
+const configuredOrigin = process.env.FRONTEND_URL?.trim();
+const allowedOrigins = new Set(
+  (configuredOrigin ? [configuredOrigin] : process.env.NODE_ENV === 'production' ? [] : defaultDevOrigins)
+    .map((origin) => new URL(origin).origin)
+);
+
+app.use(cors({
+  origin(origin, callback) {
+    callback(null, !origin || allowedOrigins.has(origin));
+  },
+}));
 app.use(express.json({ limit: '5mb' }));
 
 app.get('/', (req, res) => res.json({ status: 'ok', service: 'SiapMasak API v1', dataset: db.synthetic ? 'synthetic' : 'operational' }));

@@ -9,17 +9,27 @@ jest.mock('../src/services/webStore', () => ({
   reports: jest.fn(),
   reportExists: jest.fn(),
   saveReport: jest.fn(),
+  saveBranch: jest.fn(),
+  saveMenu: jest.fn(),
   archiveMenu: jest.fn(),
   setImage: jest.fn(),
 }));
 jest.mock('../src/services/mlClient', () => ({ parse: jest.fn() }));
+jest.mock('../src/services/branchIds', () => ({
+  resolveBranchId: jest.fn(),
+  toContractBranchId: jest.fn(),
+}));
 
 const db = require('../src/db');
 const store = require('../src/services/webStore');
 const ml = require('../src/services/mlClient');
+const branchIds = require('../src/services/branchIds');
 const app = require('../src/app');
 const secret = 'secret-test-web';
 const auth = () => ({ Authorization: 'Bearer ' + jwt.sign({ id: 98 }, secret) });
+const branchAuth = (branchId = 'c1') => ({
+  Authorization: 'Bearer ' + jwt.sign({ id: 99, role: 'kepala_cabang', cabang_id: branchId }, secret),
+});
 
 const branch = { id: 'c1', name: 'Cabang A', active: true };
 const menu = { id: 'm1', name: 'Rendang', active: true, price: 18000, cost: 11000, canResell: false };
@@ -32,13 +42,19 @@ beforeEach(() => {
   store.menus.mockResolvedValue([menu]);
   store.reports.mockResolvedValue([]);
   store.saveReport.mockResolvedValue();
+  branchIds.resolveBranchId.mockImplementation((id) => Promise.resolve(String(id)));
+  branchIds.toContractBranchId.mockImplementation((id) => Promise.resolve(Number(String(id).replace(/^c/, '')) || 1));
 });
 
 test('login memakai akun database dan mengembalikan profil yang dipakai frontend', async () => {
-  db.query.mockResolvedValueOnce({ rows: [{ id: 98, name: 'Pemilik', aktif: true, email: 'uji@example.com',
+  db.query.mockResolvedValueOnce({ rows: [{ id: 98, role: 'pemilik', email: 'uji@example.com',
     password_hash: await bcrypt.hash('password-uji', 4) }] });
   const result = await request(app).post('/api/v1/auth/login').send({ email: 'UJI@example.com', password: 'password-uji' }).expect(200);
-  expect(result.body).toEqual(expect.objectContaining({ user: expect.objectContaining({ email: 'uji@example.com' }), token: expect.any(String) }));
+  expect(result.body).toEqual(expect.objectContaining({
+    user: expect.objectContaining({ email: 'uji@example.com', name: 'Pemilik', role: 'pemilik' }),
+    token: expect.any(String),
+  }));
+  expect(db.query.mock.calls[0][0]).toContain('c.id::text = NULLIF');
 });
 
 test('login menolak akun yang dinonaktifkan', async () => {
@@ -62,6 +78,123 @@ test('Grafik punya range yang lengkap tanpa mengarang penjualan atau omzet', asy
   expect(store.reports).toHaveBeenCalledWith(body.range.from, body.range.to, 'c1');
 });
 
+test('Frontend branch endpoints use the web store instead of the legacy cabang schema', async () => {
+  store.branches.mockResolvedValue([branch]);
+  store.reports.mockResolvedValue([]);
+
+  const branches = await request(app).get('/api/v1/branches').set(auth()).expect(200);
+  expect(branches.body).toEqual([branch]);
+
+  const monitoring = await request(app).get('/api/v1/branches/c1/monitoring').set(auth()).expect(200);
+  expect(monitoring.body).toMatchObject({
+    branch,
+    status: { hasReports: false },
+    summary: null,
+  });
+  expect(store.branches).toHaveBeenCalledWith();
+  expect(store.reports).toHaveBeenCalled();
+});
+
+test('kepala cabang hanya mendapat daftar cabang dan nama menu yang ditetapkan untuk cabangnya', async () => {
+  store.branches.mockResolvedValue([branch]);
+  store.menus.mockResolvedValue([{ ...menu, branchIds: ['c1', 'c2'] }]);
+
+  const branches = await request(app).get('/api/v1/branches').set(branchAuth()).expect(200);
+  const menus = await request(app).get('/api/v1/menus').set(branchAuth()).expect(200);
+
+  expect(branches.body).toEqual([branch]);
+  expect(store.branches).toHaveBeenCalledWith('c1');
+  expect(menus.body).toEqual([{ id: 'm1', name: 'Rendang', active: true }]);
+  expect(store.menus).toHaveBeenCalledWith(undefined, 'c1');
+});
+
+test('kepala cabang tidak dapat membaca atau mengirim laporan untuk cabang lain', async () => {
+  await request(app).get('/api/v1/branches/c2/monitoring').set(branchAuth()).expect(403);
+  await request(app).get('/api/v1/analytics?branchId=c2').set(branchAuth()).expect(403);
+  await request(app).get('/api/v1/reports?branchId=c2&date=2026-12-14').set(branchAuth()).expect(403);
+  await request(app).post('/api/v1/reports/parse').set(branchAuth()).send({
+    branchId: 'c2', date: '2026-12-14', text: 'Rendang masak 10 sisa 1',
+  }).expect(403);
+  await request(app).post('/api/v1/reports').set(branchAuth()).send({
+    branchId: 'c2', date: '2026-12-14', items: [item],
+  }).expect(403);
+
+  expect(store.reports).not.toHaveBeenCalled();
+  expect(store.reportExists).not.toHaveBeenCalled();
+  expect(store.saveReport).not.toHaveBeenCalled();
+  expect(ml.parse).not.toHaveBeenCalled();
+});
+
+test('dashboard kepala cabang hanya menghitung cabangnya sendiri', async () => {
+  store.reports.mockResolvedValue([]);
+
+  const { body } = await request(app).get('/api/v1/dashboard').set(branchAuth()).expect(200);
+
+  expect(body.branchCount).toBe(1);
+  expect(body.branches).toEqual([expect.objectContaining({ id: 'c1' })]);
+  expect(store.branches).toHaveBeenCalledWith('c1');
+  expect(store.reports).toHaveBeenCalledWith(expect.any(String), expect.any(String), 'c1');
+});
+
+test('kepala cabang tidak dapat mengubah menu atau data cabang', async () => {
+  await request(app).post('/api/v1/menus').set(branchAuth()).send({
+    name: 'Menu Baru', price: 10000, cost: 5000, category: 'lainnya', branchIds: ['c1'],
+  }).expect(403);
+  await request(app).put('/api/v1/branches/c1').set(branchAuth()).send({ name: 'Nama Baru' }).expect(403);
+  await request(app).get('/api/v1/akun').set(branchAuth()).expect(403);
+  expect(store.saveMenu).not.toHaveBeenCalled();
+  expect(store.saveBranch).not.toHaveBeenCalled();
+});
+
+test('pemilik dapat menetapkan menu ke cabang', async () => {
+  store.saveMenu.mockResolvedValue({ ...menu, branchIds: ['c1'] });
+
+  const { body } = await request(app).post('/api/v1/menus').set(auth()).send({
+    name: 'Rendang', price: 18000, cost: 11000, category: 'daging', branchIds: ['c1'],
+  }).expect(201);
+
+  expect(body.branchIds).toEqual(['c1']);
+  expect(store.saveMenu).toHaveBeenCalledWith(null, expect.objectContaining({ branchIds: ['c1'] }));
+});
+
+test('pemilik dapat membuat kepala cabang dengan ID cabang bertipe teks', async () => {
+  db.query
+    .mockResolvedValueOnce({ rows: [{ id: 'cabang-a' }] })
+    .mockResolvedValueOnce({ rows: [] })
+    .mockResolvedValueOnce({ rows: [{
+      id: 101, nama: 'Kepala Cabang', email: 'kepala@example.com',
+      username: 'kepala1', role: 'kepala_cabang', cabang_id: 'cabang-a', aktif: true,
+    }] });
+
+  const { body } = await request(app).post('/api/v1/akun').set(auth()).send({
+    nama: 'Kepala Cabang',
+    email: 'kepala@example.com',
+    username: 'kepala1',
+    password: 'password-uji',
+    cabang_id: 'cabang-a',
+  }).expect(201);
+
+  expect(body.cabang_id).toBe('cabang-a');
+  expect(db.query.mock.calls[0]).toEqual([
+    expect.stringContaining('id::text = $1'),
+    ['cabang-a'],
+  ]);
+  expect(db.query.mock.calls[1][0]).toContain('cabang_id::text = $1');
+});
+
+test('kepala cabang tidak dapat membuka ringkasan seluruh cabang', async () => {
+  await request(app).get('/api/v1/rekap/harian').set(branchAuth()).expect(403);
+});
+
+test('endpoint menu lama juga membatasi kepala cabang ke nama menu cabangnya', async () => {
+  db.query.mockResolvedValueOnce({ rows: [{ id: 'm1', nama: 'Rendang' }] });
+
+  const { body } = await request(app).get('/api/v1/menu').set(branchAuth()).expect(200);
+
+  expect(body).toEqual([{ id: 'm1', nama: 'Rendang' }]);
+  expect(db.query).toHaveBeenCalledWith(expect.stringContaining('mc.cabang_id = $1'), ['c1']);
+});
+
 test('Grafik menghitung satu laporan operasional dari database', async () => {
   const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
   store.reports.mockResolvedValue([{ branchId: 'c1', date: day, revenue: 414000,
@@ -75,6 +208,12 @@ test('Tempel Laporan memanggil ML API dan konfirmasi simpan memakai harga dari d
   ml.parse.mockResolvedValue({ items: [{ nama_asli: 'Rendang', menu_id: 'rendang', dimasak: 26, laku: 23, sisa: 3 }] });
   const params = { branchId: 'c1', date: '2026-12-14' };
   const preview = await request(app).post('/api/v1/reports/parse').set(auth()).send({ ...params, text: 'Rendang masak 26 sisa 3' }).expect(200);
+  expect(branchIds.toContractBranchId).toHaveBeenCalledWith('c1');
+  expect(ml.parse).toHaveBeenCalledWith({
+    teks: 'Rendang masak 26 sisa 3',
+    cabang_id: 1,
+    tanggal: '2026-12-14',
+  });
   expect(preview.body.rows[0]).toMatchObject(item);
   expect(store.saveReport).not.toHaveBeenCalled();
   const invalid = await request(app).post('/api/v1/reports').set(auth()).send({ ...params, items: [{ ...item, cooked: 25 }] }).expect(400);

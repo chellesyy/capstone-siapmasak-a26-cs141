@@ -4,12 +4,17 @@ const bcrypt = require('bcrypt');
 const db = require('../db');
 const { pemilikSaja } = require('../middleware/auth');
 
+const cabangId = Joi.alternatives().try(
+  Joi.number().integer().min(1),
+  Joi.string().trim().min(1).max(120)
+);
+
 router.get('/', pemilikSaja, async (req, res, next) => {
   try {
     const { rows } = await db.query(
       `SELECT u.id, u.nama, u.email, u.username, u.role, u.cabang_id, u.aktif, u.dibuat_pada,
-              c.nama AS nama_cabang
-       FROM pengguna u LEFT JOIN cabang c ON c.id = u.cabang_id
+              COALESCE(to_jsonb(c)->>'nama', to_jsonb(c)->>'name') AS nama_cabang
+       FROM pengguna u LEFT JOIN cabang c ON c.id::text = u.cabang_id::text
        WHERE u.role = 'kepala_cabang'
        ORDER BY u.dibuat_pada DESC, u.id DESC`
     );
@@ -23,14 +28,17 @@ router.post('/', pemilikSaja, async (req, res, next) => {
     email: Joi.string().email().trim().required(),
     username: Joi.string().trim().alphanum().min(3).max(50).optional().allow(''),
     password: Joi.string().min(8).required(),
-    cabang_id: Joi.number().integer().min(1).required(),
+    cabang_id: cabangId.required(),
   });
   const { error, value } = skema.validate(req.body);
   if (error) return res.status(400).json({ error: error.message });
   try {
-    const branch = await db.query('SELECT id FROM cabang WHERE id = $1', [value.cabang_id]);
+    const branch = await db.query('SELECT id FROM cabang WHERE id::text = $1', [String(value.cabang_id)]);
     if (!branch.rows[0]) return res.status(404).json({ error: 'Cabang tidak ditemukan' });
-    const taken = await db.query('SELECT id FROM pengguna WHERE cabang_id = $1 AND role = $2 AND aktif = TRUE', [value.cabang_id, 'kepala_cabang']);
+    const taken = await db.query(
+      'SELECT id FROM pengguna WHERE cabang_id::text = $1 AND role = $2 AND aktif = TRUE',
+      [String(value.cabang_id), 'kepala_cabang']
+    );
     if (taken.rows[0]) return res.status(409).json({ error: 'Cabang sudah memiliki kepala cabang aktif' });
     const hash = await bcrypt.hash(value.password, 10);
     const { rows } = await db.query(
@@ -51,7 +59,7 @@ router.put('/:id', pemilikSaja, async (req, res, next) => {
     nama: Joi.string().trim().min(2).max(100).optional(),
     email: Joi.string().email().trim().optional(),
     username: Joi.string().trim().alphanum().min(3).max(50).optional().allow(''),
-    cabang_id: Joi.number().integer().min(1).optional(),
+    cabang_id: cabangId.optional(),
   }).min(1);
   const { error, value } = skema.validate(req.body);
   if (error) return res.status(400).json({ error: error.message });
@@ -59,11 +67,11 @@ router.put('/:id', pemilikSaja, async (req, res, next) => {
     const current = await db.query("SELECT id, role FROM pengguna WHERE id = $1 AND role = 'kepala_cabang'", [req.params.id]);
     if (!current.rows[0]) return res.status(404).json({ error: 'Akun kepala cabang tidak ditemukan' });
     if (value.cabang_id) {
-      const branch = await db.query('SELECT id FROM cabang WHERE id = $1', [value.cabang_id]);
+      const branch = await db.query('SELECT id FROM cabang WHERE id::text = $1', [String(value.cabang_id)]);
       if (!branch.rows[0]) return res.status(404).json({ error: 'Cabang tidak ditemukan' });
       const occupied = await db.query(
-        "SELECT id FROM pengguna WHERE cabang_id=$1 AND role='kepala_cabang' AND aktif=TRUE AND id<>$2",
-        [value.cabang_id, req.params.id]
+        "SELECT id FROM pengguna WHERE cabang_id::text=$1 AND role='kepala_cabang' AND aktif=TRUE AND id<>$2",
+        [String(value.cabang_id), req.params.id]
       );
       if (occupied.rows[0]) return res.status(409).json({ error: 'Cabang sudah memiliki kepala cabang aktif' });
     }
@@ -71,7 +79,7 @@ router.put('/:id', pemilikSaja, async (req, res, next) => {
     if (value.nama) { params.push(value.nama); fields.push(`nama = $${params.length}`); }
     if (value.email) { params.push(value.email.toLowerCase()); fields.push(`email = $${params.length}`); }
     if (value.username !== undefined) { params.push(value.username ? value.username.toLowerCase() : null); fields.push(`username = $${params.length}`); }
-    if (value.cabang_id) { params.push(value.cabang_id); fields.push(`cabang_id = $${params.length}`); }
+    if (value.cabang_id) { params.push(String(value.cabang_id)); fields.push(`cabang_id = $${params.length}`); }
     params.push(req.params.id);
     const { rows } = await db.query(
       `UPDATE pengguna SET ${fields.join(', ')} WHERE id = $${params.length}

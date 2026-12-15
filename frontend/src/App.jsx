@@ -10,6 +10,7 @@ import MenuPage from './pages/MenuPage'
 import CabangPage from './pages/CabangPage'
 import CabangDetail from './pages/CabangDetail'
 import RincianCabang from './pages/RincianCabang'
+import MenuCabang from './pages/MenuCabang'
 
 import Akun from './pages/Akun'
 import ManajemenAkun from './pages/ManajemenAkun'
@@ -23,6 +24,11 @@ function OwnerOnly({ children }) {
     ? children
     : <Navigate to="/akun" replace />
 }
+function BranchOnly({ children }) {
+  return sessionStore.get()?.user?.role === 'kepala_cabang'
+    ? children
+    : <Navigate to="/data-master/menu" replace />
+}
 export default function App() {
   return (
     <Routes>
@@ -31,11 +37,12 @@ export default function App() {
         <Route index element={<Beranda />} />
         <Route path="akun" element={<Akun />} />
         <Route path="manajemen-akun" element={<OwnerOnly><ManajemenAkun /></OwnerOnly>} />
-        <Route path="grafik" element={<Grafik />} />
-        <Route path="rencana" element={<Rencana />} />
+        <Route path="grafik" element={<OwnerOnly><Grafik /></OwnerOnly>} />
+        <Route path="rencana" element={<OwnerOnly><Rencana /></OwnerOnly>} />
         <Route path="tempel" element={<Tempel />} />
-        <Route path="data-master/menu" element={<MenuPage />} />
-        <Route path="data-master/cabang" element={<CabangPage />} />
+        <Route path="menu-cabang" element={<BranchOnly><MenuCabang /></BranchOnly>} />
+        <Route path="data-master/menu" element={<OwnerOnly><MenuPage /></OwnerOnly>} />
+        <Route path="data-master/cabang" element={<OwnerOnly><CabangPage /></OwnerOnly>} />
         <Route path="cabang/:id" element={<CabangDetail />} />
         <Route path="rincian-cabang" element={<RincianCabang />} />
       </Route>

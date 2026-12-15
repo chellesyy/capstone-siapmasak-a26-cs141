@@ -1,4 +1,5 @@
 const db = require('../db');
+const branchIds = require('./branchIds');
 
 async function hitungRekapHarian(tanggal) {
   const { rows } = await db.query(
@@ -17,14 +18,14 @@ async function hitungRekapHarian(tanggal) {
     [tanggal]
   );
 
-  const cabang = rows.map((r) => ({
-    cabang_id: r.cabang_id,
+  const cabang = await Promise.all(rows.map(async (r) => ({
+    cabang_id: await branchIds.toContractBranchId(r.cabang_id),
     nama: r.nama,
     sudah_lapor: r.sudah_lapor,
     omzet: r.sudah_lapor ? Number(r.omzet || 0) : null,
     total_sisa: r.sudah_lapor ? Number(r.total_sisa || 0) : null,
     rupiah_terbuang: r.sudah_lapor ? Number(r.rupiah_terbuang || 0) : null,
-  }));
+  })));
 
   const total_rupiah_terbuang = cabang.reduce((acc, c) => acc + (c.rupiah_terbuang || 0), 0);
   const is_sintetis = rows.some((r) => r.is_sintetis);
@@ -36,7 +37,7 @@ async function hitungRekapTerbuang({ dari, sampai, cabang_id }) {
   const params = [dari, sampai];
   let filterCabang = '';
   if (cabang_id) {
-    params.push(Number(cabang_id));
+    params.push(String(cabang_id));
     filterCabang = `AND l.cabang_id = $3`;
   }
 

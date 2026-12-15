@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const Joi = require('joi');
 const db = require('../db');
-const { pemilik } = require('../middleware/auth');
+const { pemilik, pemilikSaja } = require('../middleware/auth');
 
 const skemaMenu = Joi.object({
   id: Joi.string().pattern(/^[a-z0-9_]+$/).required(),
@@ -22,6 +22,17 @@ const skemaUpdateMenu = Joi.object({
 
 router.get('/', pemilik, async (req, res, next) => {
   try {
+    if (req.user.role === 'kepala_cabang') {
+      if (!req.user.cabang_id) return res.status(403).json({ error: 'Akun belum terhubung dengan cabang' });
+      const { rows } = await db.query(
+        `SELECT m.id, m.nama
+         FROM menu m JOIN menu_cabang mc ON mc.menu_id = m.id
+         WHERE mc.cabang_id = $1 AND m.aktif = TRUE AND NOT m.deleted
+         ORDER BY m.nama`,
+        [req.user.cabang_id]
+      );
+      return res.json(rows);
+    }
     const { rows } = await db.query('SELECT * FROM menu ORDER BY nama');
     res.json(rows);
   } catch (e) {
@@ -29,7 +40,7 @@ router.get('/', pemilik, async (req, res, next) => {
   }
 });
 
-router.post('/', pemilik, async (req, res, next) => {
+router.post('/', pemilikSaja, async (req, res, next) => {
   const { error, value } = skemaMenu.validate(req.body);
   if (error) return res.status(400).json({ error: error.message });
 
@@ -46,7 +57,7 @@ router.post('/', pemilik, async (req, res, next) => {
   }
 });
 
-router.put('/:id', pemilik, async (req, res, next) => {
+router.put('/:id', pemilikSaja, async (req, res, next) => {
   const { error, value } = skemaUpdateMenu.validate(req.body);
   if (error) return res.status(400).json({ error: error.message });
 

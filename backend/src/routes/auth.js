@@ -8,7 +8,7 @@ const { pemilik, authenticated } = require('../middleware/auth');
 const accountSchema = db.synthetic ? 'public.' : '';
 const selectAccount = `SELECT u.*, COALESCE(to_jsonb(c)->>'nama', to_jsonb(c)->>'name') AS nama_cabang
   FROM ${accountSchema}pengguna u LEFT JOIN ${accountSchema}cabang c
-  ON c.id::text = COALESCE(NULLIF(to_jsonb(u)->>'cabang_id', ''), NULLIF(to_jsonb(u)->>'branch_id', ''))`;
+  ON c.id::text = NULLIF(COALESCE(NULLIF(to_jsonb(u)->>'cabang_id', ''), NULLIF(to_jsonb(u)->>'branch_id', '')), '')`;
 
 function session(user) {
   const name = user.nama || user.name || 'Pemilik';

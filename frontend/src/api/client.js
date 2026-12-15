@@ -31,7 +31,10 @@ export const sessionStore = {
   get() {
     try {
       const current = JSON.parse(localStorage.getItem('sm.session')) ?? memory
-      if (current?.token === 'mock-token' && !useMock) { this.set(null); return null }
+      if (!useMock && current?.token?.startsWith('mock-')) {
+        this.set(null)
+        return null
+      }
       const session = normalizeSession(current)
       memory = session
       if (session) localStorage.setItem('sm.session', JSON.stringify(session))

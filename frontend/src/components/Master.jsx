@@ -95,8 +95,10 @@ export default function Master({ resource, title, text, noun, fields, blank, val
     <Modal open={!!form} onClose={() => setForm(null)} title={`${form?.id ? 'Ubah' : 'Tambah'} ${noun}`} description="Semua kolom wajib diisi.">
       {form && <form onSubmit={submit} noValidate className="grid gap-3">
         {fields.map((f) => <label key={f.key}><span className="label">{f.label}</span>
-          {f.options ? <select className="field" value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}>{f.options.map((o) => <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? o[0].toUpperCase() + o.slice(1)}</option>)}</select>
+          {f.multiple ? <select multiple className="field min-h-32" value={form[f.key] ?? []} onChange={(e) => setForm({ ...form, [f.key]: Array.from(e.target.selectedOptions, (option) => option.value) })}>{f.options.map((o) => <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? o[0].toUpperCase() + o.slice(1)}</option>)}</select>
+            : f.options ? <select className="field" value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}>{f.options.map((o) => <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? o[0].toUpperCase() + o.slice(1)}</option>)}</select>
             : <input className="field" type={f.type || 'text'} inputMode={f.type === 'number' ? 'numeric' : undefined} aria-invalid={!!errors[f.key]} value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />}
+          {f.hint && <span className="mt-1 block text-xs text-soft">{f.hint}</span>}
           {errors[f.key] && <span role="alert" className="mt-1 block text-xs font-bold text-coral">{errors[f.key]}</span>}</label>)}
         {withImage && <ImageField file={form.file} current={form.imageUrl} onChange={(file) => setForm((v) => ({ ...v, file }))} />}
         <label className="flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-field bg-white px-4 py-2 text-sm font-bold"><span>Aktif<span className="block text-xs font-medium text-soft">{lower[0].toUpperCase() + lower.slice(1)} nonaktif dipindahkan ke tab Nonaktif.</span></span><input type="checkbox" role="switch" className="h-6 w-6 shrink-0 accent-forest" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} /></label>

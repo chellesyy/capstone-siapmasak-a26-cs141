@@ -5,7 +5,7 @@
     npm test
     npm run build
 
-Masuk dengan akun yang terdaftar di PostgreSQL. Website memakai API v1. Jalankan migrasi metadata web dari panduan README di root proyek sebelum menghubungkan database.
+Website memakai API v1. Pemilik dapat mengatur cabang penyedia menu pada Data Master > Menu. Kepala cabang hanya melihat nama menu yang ditetapkan untuk cabangnya, laporan cabangnya, dan halaman input laporan. Atur `VITE_USE_MOCK=true` untuk memakai data demo di browser; kredensial demo ada di [user.json](./src/mocks/user.json). Atur `VITE_USE_MOCK=false` untuk memakai backend dan PostgreSQL, lalu jalankan migrasi database sesuai panduan README di root proyek. Mulai ulang Vite setelah mengubah nilai ini.
 
 ## Struktur
 - `tailwind.config.js`, `src/index.css`: token warna, tipografi, radius, bayangan, field, kartu

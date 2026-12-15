@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Loader2, Plus, ScanText, Trash2 } from 'lucide-react'
 import { api } from '@/api'
+import { sessionStore } from '@/api/client'
 import { ErrorState, PageHeader, useApi } from '@/components/common'
 import { TempelSkeleton } from '@/components/skeletons'
 import { PhotoFrame } from '@/components/Photo'
@@ -15,7 +16,10 @@ const cols = [['cooked', 'Masak'], ['sold', 'Laku'], ['leftover', 'Sisa']]
 
 export default function Tempel() {
   const [params] = useSearchParams()
-  const [branch, setBranch] = useState(params.get('cabang') || ''), [date, setDate] = useState(isoDate())
+  const user = sessionStore.get()?.user
+  const branchManager = user?.role === 'kepala_cabang'
+  const ownBranchId = branchManager ? String(user.cabang_id || '') : ''
+  const [branch, setBranch] = useState(branchManager ? ownBranchId : params.get('cabang') || ''), [date, setDate] = useState(isoDate())
   const [text, setText] = useState(''), [draft, setDraft] = useState(null)
   const [busy, setBusy] = useState(''), [message, setMessage] = useState(''), [confirm, setConfirm] = useState(null), [saved, setSaved] = useState(null)
   const base = useApi(() => Promise.all([api.list('branches'), api.list('menus')]), [])
@@ -62,12 +66,12 @@ export default function Tempel() {
   if (base.error) return <><PageHeader title="Tempel Laporan" text="Tempel pesan laporan dari cabang. Periksa hasil bacaannya sebelum disimpan." /><ErrorState message={base.error} onRetry={base.reload} /></>
   if (base.loading) return <><PageHeader title="Tempel Laporan" text="Tempel pesan laporan dari cabang. Periksa hasil bacaannya sebelum disimpan." /><TempelSkeleton /></>
   return (<>
-    <PageHeader title="Tempel Laporan" text="Tempel pesan laporan dari cabang. Periksa hasil bacaannya sebelum disimpan." />
-    {saved && <div role="status" className="rise mb-4 flex flex-wrap items-center gap-4 rounded-hero bg-mint p-5 shadow-card"><CheckCircle2 className="text-forest" size={32} /><div className="flex-1"><p className="font-extrabold">Laporan tersimpan</p><p className="text-sm text-soft">Omzet {rupiah(saved.revenue)} · Terbuang {rupiah(saved.waste)}</p></div><Button asChild><Link to="/">Lihat Beranda</Link></Button></div>}
+    <PageHeader title="Tempel Laporan" text={branchManager ? 'Masukkan dan periksa laporan harian cabang Anda.' : 'Tempel pesan laporan dari cabang. Periksa hasil bacaannya sebelum disimpan.'} />
+    {saved && <div role="status" className="rise mb-4 flex flex-wrap items-center gap-4 rounded-hero bg-mint p-5 shadow-card"><CheckCircle2 className="text-forest" size={32} /><div className="flex-1"><p className="font-extrabold">Laporan tersimpan</p>{!branchManager && <p className="text-sm text-soft">Omzet {rupiah(saved.revenue)} · Terbuang {rupiah(saved.waste)}</p>}</div><Button asChild><Link to="/">Lihat Beranda</Link></Button></div>}
     <div className="grid gap-4 xl:grid-cols-12">
       <section className="card h-fit xl:col-span-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label><span className="label">Cabang</span><select className="field" disabled={!!busy} value={branch} onChange={(e) => setBranch(e.target.value)}><option value="">Pilih cabang</option>{branches.filter((b) => b.active).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+          <label><span className="label">Cabang</span><select className="field" disabled={!!busy || branchManager} value={branch} onChange={(e) => setBranch(e.target.value)}><option value="">Pilih cabang</option>{branches.filter((b) => b.active).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
           <label><span className="label">Tanggal laporan</span><input type="date" className="field" disabled={!!busy} max={isoDate()} value={date} onChange={(e) => setDate(e.target.value)} /></label>
         </div>
         <div className="mt-4"><label htmlFor="report" className="label">Teks laporan</label></div>
@@ -94,7 +98,7 @@ export default function Tempel() {
           ))}
           <Button variant="soft" onClick={() => setRows([...rows, { label: '', menuId: '', cooked: '', sold: '', leftover: '' }])}><Plus size={17} />Tambah baris</Button>
           <div className="rounded-hero bg-forest p-5 text-white">
-            <dl className="grid grid-cols-2 gap-3"><div><dt className="text-xs text-mint">Omzet (baris valid)</dt><dd className="num text-xl font-extrabold">{rupiah(preview.revenue)}</dd></div><div><dt className="text-xs text-mint">Nilai terbuang</dt><dd className="num text-xl font-extrabold">{rupiah(preview.waste)}</dd></div></dl>
+            {!branchManager && <dl className="grid grid-cols-2 gap-3"><div><dt className="text-xs text-mint">Omzet (baris valid)</dt><dd className="num text-xl font-extrabold">{rupiah(preview.revenue)}</dd></div><div><dt className="text-xs text-mint">Nilai terbuang</dt><dd className="num text-xl font-extrabold">{rupiah(preview.waste)}</dd></div></dl>}
             <Button size="lg" variant="soft" className="mt-4 w-full" disabled={!rows.length || bad > 0 || !!busy} onClick={askSave}>Konfirmasi &amp; Simpan</Button>
           </div>
         </div>)}
@@ -102,7 +106,7 @@ export default function Tempel() {
     </div>
     <Modal open={!!confirm} onClose={() => setConfirm(null)} title="Simpan laporan?" description={`${branches.find((b) => b.id === branch)?.name}, ${date && dateLabel(date)}`}>
       {confirm?.exists && <p className="mb-4 rounded-field bg-butter p-4 text-sm font-bold text-amber">Laporan untuk tanggal ini sudah ada dan akan diganti seluruhnya.</p>}
-      <p className="mb-5 text-sm">{rows.length} menu · Omzet {rupiah(preview.revenue)} · Terbuang {rupiah(preview.waste)}</p>
+      <p className="mb-5 text-sm">{branchManager ? `${rows.length} menu` : `${rows.length} menu · Omzet ${rupiah(preview.revenue)} · Terbuang ${rupiah(preview.waste)}`}</p>
       <div className="grid grid-cols-2 gap-3"><Button variant="soft" onClick={() => setConfirm(null)}>Periksa lagi</Button><Button disabled={busy === 'save'} onClick={save}>{busy === 'save' ? 'Menyimpan…' : confirm?.exists ? 'Ganti laporan' : 'Ya, simpan'}</Button></div>
     </Modal>
   </>)

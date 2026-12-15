@@ -15,6 +15,13 @@ CREATE TABLE IF NOT EXISTS menu (
   aktif BOOLEAN NOT NULL DEFAULT TRUE
 );
 
+CREATE TABLE IF NOT EXISTS menu_cabang (
+  menu_id TEXT NOT NULL REFERENCES menu(id) ON DELETE CASCADE,
+  cabang_id INTEGER NOT NULL REFERENCES cabang(id) ON DELETE CASCADE,
+  PRIMARY KEY (menu_id, cabang_id)
+);
+CREATE INDEX IF NOT EXISTS menu_cabang_by_branch_idx ON menu_cabang(cabang_id, menu_id);
+
 CREATE TABLE IF NOT EXISTS pengguna (
   id SERIAL PRIMARY KEY,
   nama TEXT NOT NULL DEFAULT 'Pengguna',

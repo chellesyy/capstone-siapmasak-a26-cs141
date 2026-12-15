@@ -6,7 +6,7 @@ const SHAPES = {
     branchName: 'name', branchKey: 'branch_id', date: 'date', revenue: 'revenue',
     menuName: 'name', price: 'price', cost: 'cost', active: 'active',
     cooked: 'cooked', leftover: 'leftover', sold: 'i.sold', itemPrice: 'i.price', itemCost: 'i.cost',
-    final: '', jamHabis: 'NULL::text',
+    final: "AND l.status = 'final'", jamHabis: 'NULL::text',
   },
   baru: {
     branchName: 'nama', branchKey: 'cabang_id', date: 'tanggal', revenue: 'omzet',
@@ -45,12 +45,15 @@ async function branches(id) {
   return rows;
 }
 
-async function menus(id) {
+async function menus(id, branchId) {
   const s = await getShape();
   const { rows } = await db.query(
     'SELECT m.id, ' + menuColumns(s) + ', (SELECT count(*)::int FROM laporan_item i WHERE i.menu_id = m.id) AS "usageCount" ' +
-    'FROM menu m WHERE NOT deleted AND ($1::text IS NULL OR m.id = $1) ORDER BY m.' + s.menuName,
-    [id ?? null]
+    ', COALESCE((SELECT array_agg(mc.cabang_id::text ORDER BY mc.cabang_id) FROM menu_cabang mc WHERE mc.menu_id = m.id), ARRAY[]::text[]) AS "branchIds" ' +
+    'FROM menu m WHERE NOT deleted AND ($1::text IS NULL OR m.id = $1) ' +
+    'AND ($2::text IS NULL OR EXISTS (SELECT 1 FROM menu_cabang mc WHERE mc.menu_id = m.id AND mc.cabang_id::text = $2)) ' +
+    'ORDER BY m.' + s.menuName,
+    [id ?? null, branchId ?? null]
   );
   return rows;
 }
@@ -84,18 +87,38 @@ async function saveBranch(id, value) {
 async function saveMenu(id, value) {
   const s = await getShape();
   const values = [value.name, value.price, value.cost, value.category, value.active, value.canResell];
-  if (id) {
-    await db.query(
-      'UPDATE menu SET ' + s.menuName + '=$1, ' + s.price + '=$2, ' + s.cost + '=$3, category=$4, ' +
-      s.active + '=$5, boleh_dijual_besok=$6 WHERE id=$7 AND NOT deleted', [...values, id]
-    );
-  } else {
-    const slug = value.name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-    id = (slug.slice(0, 50) || 'menu') + '_' + randomUUID().slice(0, 8);
-    await db.query(
-      'INSERT INTO menu (' + [s.menuName, s.price, s.cost, 'category', s.active, 'boleh_dijual_besok', 'id'].join(', ') +
-      ') VALUES ($1,$2,$3,$4,$5,$6,$7)', [...values, id]
-    );
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    if (id) {
+      const { rowCount } = await client.query(
+        'UPDATE menu SET ' + s.menuName + '=$1, ' + s.price + '=$2, ' + s.cost + '=$3, category=$4, ' +
+        s.active + '=$5, boleh_dijual_besok=$6 WHERE id=$7 AND NOT deleted', [...values, id]
+      );
+      if (!rowCount) {
+        await client.query('ROLLBACK');
+        return undefined;
+      }
+    } else {
+      const slug = value.name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+      id = (slug.slice(0, 50) || 'menu') + '_' + randomUUID().slice(0, 8);
+      await client.query(
+        'INSERT INTO menu (' + [s.menuName, s.price, s.cost, 'category', s.active, 'boleh_dijual_besok', 'id'].join(', ') +
+        ') VALUES ($1,$2,$3,$4,$5,$6,$7)', [...values, id]
+      );
+    }
+    if (Array.isArray(value.branchIds)) {
+      await client.query('DELETE FROM menu_cabang WHERE menu_id=$1', [id]);
+      for (const branchId of value.branchIds) {
+        await client.query('INSERT INTO menu_cabang (menu_id, cabang_id) VALUES ($1, $2)', [id, branchId]);
+      }
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
   }
   return (await menus(id))[0];
 }
@@ -161,7 +184,7 @@ async function saveReport({ branchId, date, items, replace }, totals) {
     const { rows: [report] } = s === SHAPES.lama
       ? await client.query(
         'INSERT INTO laporan (branch_id,date,revenue,waste,cooked,sold,leftover,is_sintetis) VALUES ($1,$2,$3,$4,$5,$6,$7,false) ' +
-        'ON CONFLICT (branch_id,date) DO UPDATE SET revenue=$3,waste=$4,cooked=$5,sold=$6,leftover=$7,is_sintetis=false WHERE $8 RETURNING id',
+        "ON CONFLICT (branch_id,date) DO UPDATE SET revenue=$3,waste=$4,cooked=$5,sold=$6,leftover=$7,is_sintetis=false,status='final' WHERE $8 RETURNING id",
         [branchId, date, totals.revenue, totals.waste, totals.cooked, totals.sold, totals.leftover, replace]
       )
       : await client.query(

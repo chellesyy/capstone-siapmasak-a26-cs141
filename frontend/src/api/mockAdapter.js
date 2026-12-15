@@ -14,7 +14,7 @@ const KEY = 'sm.mockdb'
 const seed = () => ({
   account: { email: user.email, name: user.name, role: 'pemilik', pass: null },
   accounts: [],
-  menus: structuredClone(menuSeed),
+  menus: structuredClone(menuSeed).map((menu) => ({ ...menu, branchIds: branchSeed.map((branch) => String(branch.id)) })),
   branches: structuredClone(branchSeed),
   reports: reportSeed.map(({ daysAgo, ...r }) => ({ ...r, date: addDays(isoDate(), -daysAgo) })),
 })
@@ -28,7 +28,12 @@ const load = () => {
       ...stored,
       account: { ...defaults.account, ...(stored.account || {}) },
       accounts: Array.isArray(stored.accounts) ? stored.accounts : [],
-      menus: Array.isArray(stored.menus) ? stored.menus : defaults.menus,
+      menus: Array.isArray(stored.menus) ? stored.menus.map((menu) => ({
+        ...menu,
+        branchIds: Array.isArray(menu.branchIds)
+          ? menu.branchIds.map(String)
+          : defaults.menus.find((item) => item.id === menu.id)?.branchIds ?? [],
+      })) : defaults.menus,
       branches: Array.isArray(stored.branches) ? stored.branches : defaults.branches,
       reports: Array.isArray(stored.reports) ? stored.reports : defaults.reports,
     }
@@ -39,16 +44,48 @@ const load = () => {
 db = load()
 const saveDb = () => { try { localStorage.setItem(KEY, JSON.stringify(db)) } catch {} }
 
+function currentUser() {
+  try { return JSON.parse(localStorage.getItem('sm.session'))?.user ?? null } catch { return null }
+}
+const currentAccount = () => {
+  const current = currentUser()
+  return db.accounts.find((account) => String(account.id) === String(current?.id)) ?? null
+}
+function ownerOnly(config) {
+  if (currentUser()?.role !== 'pemilik') fail(config, 403, 'Akses khusus pemilik usaha.')
+}
+function scopedBranch(config, requested) {
+  const current = currentUser()
+  if (current?.role !== 'kepala_cabang') return requested
+  if (!current.cabang_id) fail(config, 403, 'Akun belum terhubung dengan cabang.')
+  if (requested != null && String(requested) !== String(current.cabang_id)) {
+    fail(config, 403, 'Tidak dapat mengakses data cabang lain.')
+  }
+  return String(current.cabang_id)
+}
+
 const digest = async (text) => {
   if (!globalThis.crypto?.subtle) return btoa(encodeURIComponent(text))
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('')
 }
-const passwordOk = async (p) => (db.account.pass ? (await digest(String(p))) === db.account.pass : p === user.password)
-const publicUser = () => ({
+const passwordOk = async (p, account = db.account) => (account.pass ? (await digest(String(p))) === account.pass : p === user.password)
+const publicUser = (account = db.account) => account === db.account ? ({
   name: db.account.name,
-  role: String(db.account.role).toLowerCase().includes('pemilik') ? 'pemilik' : db.account.role,
+  role: 'pemilik',
   email: db.account.email,
+}) : ({
+  id: account.id,
+  name: account.nama,
+  nama: account.nama,
+  role: 'kepala_cabang',
+  email: account.email,
+  cabang_id: account.cabang_id,
+  nama_cabang: account.nama_cabang,
+})
+const sessionFor = (account = db.account) => ({
+  token: account === db.account ? 'mock-token' : 'mock-manager-token',
+  user: publicUser(account),
 })
 
 // Gambar diperkecil (maks. 800 px, JPEG) supaya muat di localStorage yang kapasitasnya sekitar 5 MB.
@@ -74,18 +111,20 @@ const fail = (config, status, message) => {
 const usage = (menuId) => db.reports.reduce((a, r) => a + r.items.filter((i) => i.menuId === menuId).length, 0)
 const visibleMenus = () => db.menus.filter((m) => !m.deleted).map((m) => ({ ...m, usageCount: usage(m.id) }))
 
-function dashboard(date) {
-  const branches = db.branches.filter((b) => b.active).map((b) => {
-    const r = find(b.id, date)
+function dashboard(date, branchId) {
+  const reports = db.reports.filter((r) => branchId == null || String(r.branchId) === String(branchId))
+  const reportsByDate = (id, target) => reports.find((r) => String(r.branchId) === String(id) && r.date === target)
+  const branches = db.branches.filter((b) => b.active && (branchId == null || String(b.id) === String(branchId))).map((b) => {
+    const r = reportsByDate(b.id, date)
     const trend = Array.from({ length: 7 }, (_, i) => {
-      const x = find(b.id, addDays(date, i - 6)); return x ? summarize(x.items).revenue : null
+      const x = reportsByDate(b.id, addDays(date, i - 6)); return x ? summarize(x.items).revenue : null
     })
     return { ...b, reported: !!r, trend, ...summarize(r?.items ?? []) }
   })
   const reported = branches.filter((b) => b.reported)
-  const total = summarize(db.reports.filter((r) => r.date === date && reported.some((b) => b.id === r.branchId)).flatMap((r) => r.items))
+  const total = summarize(reports.filter((r) => r.date === date && reported.some((b) => b.id === r.branchId)).flatMap((r) => r.items))
   // Compare yesterday for the same branches only, so a missing report doesn't look like an improvement.
-  const prev = reported.map((b) => find(b.id, addDays(date, -1)))
+  const prev = reported.map((b) => reportsByDate(b.id, addDays(date, -1)))
   const previousWaste = reported.length && prev.every(Boolean) ? summarize(prev.flatMap((r) => r.items)).waste : null
   return { date, ...total, previousWaste, reportedCount: reported.length, branchCount: branches.length, branches }
 }
@@ -134,47 +173,63 @@ function monitoring(id, { from = isoDate(), to }, config) {
 const routes = [
   ['post', /^\/auth\/login$/, async ({ body, config }) => {
     if (body.email.trim().toLowerCase() === db.account.email && (await passwordOk(body.password))) {
-      return { token: 'mock-token', user: publicUser() }
+      return sessionFor()
     }
     const identifier = body.email.trim().toLowerCase()
     const account = db.accounts.find((a) => a.email.toLowerCase() === identifier || (a.username || '').toLowerCase() === identifier)
     if (!account || !account.aktif) fail(config, 401, 'Email atau kata sandi salah.')
     if (!account.pass || (await digest(body.password)) !== account.pass) fail(config, 401, 'Email atau kata sandi salah.')
-    return {
-      token: 'mock-manager-token',
-      user: { id: account.id, name: account.nama, nama: account.nama, email: account.email, role: 'kepala_cabang', cabang_id: account.cabang_id, nama_cabang: account.nama_cabang },
-    }
+    return sessionFor(account)
   }],
   ['put', /^\/auth\/email$/, async ({ body, config }) => {
     const email = String(body.email || '').trim().toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(config, 400, 'Format email tidak valid.')
-    if (!(await passwordOk(body.password))) fail(config, 400, 'Kata sandi saat ini salah.')
-    db.account.email = email
-    return { token: 'mock-token', user: publicUser() }
+    const account = currentAccount() || db.account
+    if (!(await passwordOk(body.password, account))) fail(config, 400, 'Kata sandi saat ini salah.')
+    if (db.account !== account && db.account.email.toLowerCase() === email) fail(config, 409, 'Email sudah digunakan.')
+    if (db.accounts.some((other) => other !== account && other.email.toLowerCase() === email)) fail(config, 409, 'Email sudah digunakan.')
+    account.email = email
+    saveDb()
+    return sessionFor(account)
   }],
   ['put', /^\/auth\/password$/, async ({ body, config }) => {
     if (String(body.newPassword || '').length < 8) fail(config, 400, 'Kata sandi baru minimal 8 karakter.')
     if (body.newPassword !== body.confirm) fail(config, 400, 'Konfirmasi kata sandi tidak sama.')
-    if (!(await passwordOk(body.oldPassword))) fail(config, 400, 'Kata sandi saat ini salah.')
-    db.account.pass = await digest(body.newPassword)
+    const account = currentAccount() || db.account
+    if (!(await passwordOk(body.oldPassword, account))) fail(config, 400, 'Kata sandi saat ini salah.')
+    account.pass = await digest(body.newPassword)
+    saveDb()
     return { message: 'Kata sandi diperbarui.' }
   }],
-  ['get', /^\/auth\/me$/, () => ({ id: 1, nama: db.account.name, name: db.account.name, email: db.account.email, role: db.account.role, aktif: true })],
-  ['put', /^\/auth\/profile$/, async ({ body, config }) => {
-    if (!(await passwordOk(body.current_password))) fail(config, 401, 'Kata sandi saat ini salah')
-    db.account.name = body.nama || db.account.name
-    db.account.email = body.email || db.account.email
-    saveDb()
-    return { user: publicUser() }
+  ['get', /^\/auth\/me$/, () => {
+    const account = currentAccount()
+    return account
+      ? { id: account.id, nama: account.nama, name: account.nama, email: account.email, role: 'kepala_cabang', cabang_id: account.cabang_id, aktif: account.aktif }
+      : { id: 1, nama: db.account.name, name: db.account.name, email: db.account.email, role: 'pemilik', aktif: true }
   }],
-  ['get', /^\/akun$/, () => db.accounts],
+  ['put', /^\/auth\/profile$/, async ({ body, config }) => {
+    const account = currentAccount() || db.account
+    if (!(await passwordOk(body.current_password, account))) fail(config, 401, 'Kata sandi saat ini salah')
+    if (account === db.account) {
+      db.account.name = body.nama || db.account.name
+      db.account.email = body.email || db.account.email
+    } else {
+      account.nama = body.nama || account.nama
+      account.email = body.email || account.email
+    }
+    saveDb()
+    return { user: publicUser(account) }
+  }],
+  ['get', /^\/akun$/, ({ config }) => { ownerOnly(config); return db.accounts }],
   ['post', /^\/akun$/, async ({ body, config }) => {
+    ownerOnly(config)
     if (db.accounts.some((a) => a.email.toLowerCase() === body.email.toLowerCase())) fail(config, 409, 'Email sudah digunakan')
     if (db.accounts.some((a) => String(a.cabang_id) === String(body.cabang_id) && a.aktif)) fail(config, 409, 'Cabang sudah memiliki kepala cabang aktif')
     const row = { id: `a-${Date.now()}`, nama: body.nama, email: body.email.toLowerCase(), username: body.username ? body.username.toLowerCase() : null, cabang_id: body.cabang_id, aktif: true, role: 'kepala_cabang', nama_cabang: db.branches.find((b) => String(b.id) === String(body.cabang_id))?.name, dibuat_pada: new Date().toISOString(), pass: await digest(body.password) }
     db.accounts.push(row); saveDb(); return row
   }],
   ['put', /^\/akun\/([^/]+)$/, ({ body, match, config }) => {
+    ownerOnly(config)
     const i = db.accounts.findIndex((a) => a.id === match[1])
     if (i < 0) fail(config, 404, 'Akun tidak ditemukan')
     if (body.cabang_id && db.accounts.some((a) => a.id !== match[1] && String(a.cabang_id) === String(body.cabang_id) && a.aktif)) fail(config, 409, 'Cabang sudah memiliki kepala cabang aktif')
@@ -182,11 +237,13 @@ const routes = [
     saveDb(); return db.accounts[i]
   }],
   ['patch', /^\/akun\/([^/]+)\/status$/, ({ body, match, config }) => {
+    ownerOnly(config)
     const i = db.accounts.findIndex((a) => a.id === match[1])
     if (i < 0) fail(config, 404, 'Akun tidak ditemukan')
     db.accounts[i].aktif = body.aktif; saveDb(); return db.accounts[i]
   }],
   ['post', /^\/akun\/([^/]+)\/reset-password$/, async ({ body, match, config }) => {
+    ownerOnly(config)
     const account = db.accounts.find((a) => a.id === match[1])
     if (!account) fail(config, 404, 'Akun tidak ditemukan')
     if (String(body.password || '').length < 8) fail(config, 400, 'Password baru minimal 8 karakter.')
@@ -195,53 +252,101 @@ const routes = [
     return { message: 'Password berhasil direset' }
   }],
   ['post', /^\/menus\/([^/]+)\/image$/, async ({ body, match, config }) => {
+    ownerOnly(config)
     const m = menuById(match[1], config)
-    m.imageUrl = await toDataUrl(body.get('image'), config)
+    m.imageUrl = await toDataUrl(body, config)
     return m
   }],
-  ['delete', /^\/menus\/([^/]+)\/image$/, ({ match, config }) => Object.assign(menuById(match[1], config), { imageUrl: null })],
-  ['get', /^\/dashboard$/, ({ params }) => dashboard(params.date)],
-  ['get', /^\/analytics$/, ({ params }) => analytics(params)],
-  ['get', /^\/recommendations$/, ({ params }) => {
+  ['delete', /^\/menus\/([^/]+)\/image$/, ({ match, config }) => {
+    ownerOnly(config)
+    return Object.assign(menuById(match[1], config), { imageUrl: null })
+  }],
+  ['post', /^\/reports\/parse$/, ({ body, config }) => {
+    const branchId = scopedBranch(config, body.branchId)
+    const branch = db.branches.find((item) => String(item.id) === String(branchId))
+    if (!branch || !branch.active) fail(config, 404, 'Cabang tidak ditemukan atau sudah nonaktif.')
+    const skipped = []
+    const rows = []
+    for (const line of String(body.text || '').split(/\r?\n/).map((value) => value.trim()).filter(Boolean)) {
+      const cooked = line.match(/\b(?:masak|dimasak|produksi)\s*[:=]?\s*(\d+)/i)?.[1]
+      const sold = line.match(/\b(?:laku|terjual)\s*[:=]?\s*(\d+)/i)?.[1]
+      const leftover = line.match(/\bsisa\s*[:=]?\s*(\d+)/i)?.[1]
+      if (cooked === undefined && sold === undefined && leftover === undefined) {
+        skipped.push(line)
+        continue
+      }
+      const label = line.split(/[:|]/, 1)[0].trim()
+      const normalize = (value) => value.toLowerCase().replace(/[^a-z0-9]/g, '')
+      const match = db.menus.filter((menu) => menu.active && (menu.branchIds || []).includes(String(branchId)) && normalize(menu.name) === normalize(label))
+      rows.push({
+        label,
+        menuId: match.length === 1 ? match[0].id : '',
+        cooked: cooked === undefined ? '' : Number(cooked),
+        sold: sold === undefined ? '' : Number(sold),
+        leftover: leftover === undefined ? '' : Number(leftover),
+      })
+    }
+    return { rows, skipped }
+  }],
+  ['get', /^\/dashboard$/, ({ params, config }) => dashboard(params.date, scopedBranch(config))],
+  ['get', /^\/analytics$/, ({ params, config }) => analytics({ ...params, branchId: scopedBranch(config, params.branchId) })],
+  ['get', /^\/recommendations$/, ({ params, config }) => {
+    const branchId = scopedBranch(config, params.branchId)
     // Uses up to 7 reports dated before the target date.
-    const past = db.reports.filter((r) => r.branchId === params.branchId && r.date < params.date)
+    const past = db.reports.filter((r) => String(r.branchId) === String(branchId) && r.date < params.date)
       .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7)
-    return db.menus.filter((m) => m.active && !m.deleted).map((m) => ({
+    return db.menus.filter((m) => m.active && !m.deleted && (branchId == null || (m.branchIds || []).includes(String(branchId)))).map((m) => ({
       menuId: m.id, name: m.name, category: m.category,
       result: recommend(past.flatMap((r) => r.items.filter((i) => i.menuId === m.id))),
     }))
   }],
-  ['get', /^\/reports$/, ({ params }) => ({ exists: !!find(params.branchId, params.date) })],
-  ['post', /^\/reports$/, ({ body }) => {
-    const items = body.items.map((i) => { const m = db.menus.find((x) => x.id === i.menuId); return { ...i, price: m.price, cost: m.cost } })
-    db.reports = db.reports.filter((r) => !(r.branchId === body.branchId && r.date === body.date))
-    db.reports.push({ branchId: body.branchId, date: body.date, items })
+  ['get', /^\/reports$/, ({ params, config }) => ({ exists: !!find(scopedBranch(config, params.branchId), params.date) })],
+  ['post', /^\/reports$/, ({ body, config }) => {
+    const branchId = scopedBranch(config, body.branchId)
+    const items = body.items.map((i) => {
+      const m = db.menus.find((x) => x.id === i.menuId && (x.branchIds || []).includes(String(branchId)))
+      if (!m) fail(config, 400, 'Menu tidak tersedia untuk cabang ini.')
+      return { ...i, price: m.price, cost: m.cost }
+    })
+    db.reports = db.reports.filter((r) => !(String(r.branchId) === String(branchId) && r.date === body.date))
+    db.reports.push({ branchId, date: body.date, items })
     return summarize(items)
   }],
-  ['get', /^\/branches\/([^/]+)\/monitoring$/, ({ params, match, config }) => monitoring(match[1], params, config)],
+  ['get', /^\/branches\/([^/]+)\/monitoring$/, ({ params, match, config }) => monitoring(scopedBranch(config, match[1]), params, config)],
   ['post', /^\/branches\/([^/]+)\/image$/, async ({ body, match, config }) => {
+    ownerOnly(config)
     const b = db.branches.find((x) => x.id === match[1])
     if (!b) fail(config, 404, 'Data tidak ditemukan.')
-    b.imageUrl = await toDataUrl(body.get('image'), config)
+    b.imageUrl = await toDataUrl(body, config)
     return b
   }],
   ['delete', /^\/branches\/([^/]+)\/image$/, ({ match, config }) => {
+    ownerOnly(config)
     const b = db.branches.find((x) => x.id === match[1])
     if (!b) fail(config, 404, 'Data tidak ditemukan.')
     b.imageUrl = null
     return b
   }],
-  ['get', /^\/menus$/, () => visibleMenus()],
+  ['get', /^\/menus$/, ({ config }) => {
+    const branchId = scopedBranch(config)
+    const menus = visibleMenus().filter((menu) => branchId == null || (menu.branchIds || []).includes(String(branchId)))
+    return currentUser()?.role === 'kepala_cabang'
+      ? menus.filter((menu) => menu.active).map(({ id, name, active }) => ({ id, name, active }))
+      : menus
+  }],
   ['post', /^\/menus$/, ({ body, config }) => {
+    ownerOnly(config)
     if (!CATEGORIES[body.category]) fail(config, 400, 'Kategori tidak valid.')
     const row = { ...body, id: `m-${Date.now()}` }; db.menus.push(row); return { ...row, usageCount: 0 }
   }],
   ['put', /^\/menus\/([^/]+)$/, ({ body, match, config }) => {
+    ownerOnly(config)
     const i = db.menus.findIndex((x) => x.id === match[1] && !x.deleted)
     if (i < 0) fail(config, 404, 'Data tidak ditemukan.')
     return (db.menus[i] = { ...db.menus[i], ...body, id: match[1] })
   }],
   ['delete', /^\/menus\/([^/]+)$/, ({ match, config }) => {
+    ownerOnly(config)
     const m = db.menus.find((x) => x.id === match[1] && !x.deleted)
     if (!m) fail(config, 404, 'Data tidak ditemukan.')
     if (m.active) fail(config, 409, 'Nonaktifkan menu terlebih dahulu sebelum menghapus permanen.')
@@ -250,9 +355,13 @@ const routes = [
     db.menus = db.menus.filter((x) => x !== m)
     return { id: m.id, name: m.name, mode: 'deleted', usageCount: 0 }
   }],
-  ['get', /^\/branches$/, () => db.branches],
-  ['post', /^\/branches$/, ({ body }) => { const row = { ...body, id: `b-${Date.now()}` }; db.branches.push(row); return row }],
+  ['get', /^\/branches$/, ({ config }) => {
+    const branchId = scopedBranch(config)
+    return branchId == null ? db.branches : db.branches.filter((branch) => String(branch.id) === String(branchId))
+  }],
+  ['post', /^\/branches$/, ({ body, config }) => { ownerOnly(config); const row = { ...body, id: `b-${Date.now()}` }; db.branches.push(row); return row }],
   ['put', /^\/branches\/([^/]+)$/, ({ body, match, config }) => {
+    ownerOnly(config)
     const i = db.branches.findIndex((x) => x.id === match[1])
     if (i < 0) fail(config, 404, 'Data tidak ditemukan.')
     return (db.branches[i] = { ...db.branches[i], ...body, id: match[1] })

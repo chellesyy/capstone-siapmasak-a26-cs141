@@ -4,7 +4,7 @@ const stats = require('./webStats');
 
 async function cookingPlan(branchId, date) {
   const [branches, menus, reports] = await Promise.all([
-    store.branches(branchId), store.menus(), store.reports(stats.addDays(date, -365), stats.addDays(date, -1), branchId),
+    store.branches(branchId), store.menus(undefined, branchId), store.reports(stats.addDays(date, -365), stats.addDays(date, -1), branchId),
   ]);
   if (!branches.length) throw Object.assign(new Error('Cabang tidak ditemukan.'), { status: 404 });
 

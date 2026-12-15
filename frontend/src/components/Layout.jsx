@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BarChart3, ChefHat, ClipboardPaste, CookingPot, Database, Home, LogOut, Store, UserCog, Users } from 'lucide-react'
+import { BarChart3, ChefHat, ClipboardPaste, CookingPot, Database, Home, LogOut, Salad, Store, UserCog, Users } from 'lucide-react'
 import { sessionStore, useMock } from '@/api/client'
 import { ConfirmModal } from '@/components/ui/confirm'
 import { cn } from '@/lib/utils'
@@ -8,6 +8,10 @@ import { cn } from '@/lib/utils'
 const nav = [
   ['/', 'Beranda', Home], ['/rincian-cabang', 'Rincian Cabang', Store], ['/grafik', 'Grafik', BarChart3], ['/rencana', 'Rencana', ChefHat],
   ['/tempel', 'Tempel', ClipboardPaste], ['/data-master/menu', 'Data Master', Database, '/data-master'],
+]
+const branchNav = [
+  ['/', 'Beranda', Home], ['/rincian-cabang', 'Laporan Cabang', Store],
+  ['/menu-cabang', 'Menu Cabang', Salad], ['/tempel', 'Input Laporan', ClipboardPaste],
 ]
 export const Logo = ({ className }) => (
   <div className={cn('flex items-center gap-2.5', className)}>
@@ -22,7 +26,7 @@ export default function Layout() {
   const owner = user?.role === 'pemilik'
   const visibleNav = owner
     ? [...nav, ['/manajemen-akun', 'Kelola Akun', Users]]
-    : nav
+    : branchNav
   const [askLogout, setAskLogout] = useState(false)
   // Sesi hanya berakhir setelah pengguna menekan "Ya, Keluar" di modal konfirmasi.
   const logout = () => { sessionStore.set(null); setAskLogout(false); go('/login', { replace: true }) }
@@ -51,7 +55,7 @@ export default function Layout() {
         <Outlet />
         {useMock && <p className="mt-8 text-center text-xs text-soft">Mode demo: data hanya tersimpan di browser ini.</p>}
       </main>
-      <nav aria-label="Navigasi bawah" className={cn('fixed inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md rounded-[28px] border border-white bg-white/85 p-1.5 shadow-float backdrop-blur-xl lg:hidden', visibleNav.length > 6 ? 'grid-cols-7' : 'grid-cols-6')}>
+      <nav aria-label="Navigasi bawah" className={cn('fixed inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md rounded-[28px] border border-white bg-white/85 p-1.5 shadow-float backdrop-blur-xl lg:hidden', visibleNav.length > 6 ? 'grid-cols-7' : visibleNav.length === 4 ? 'grid-cols-4' : 'grid-cols-6')}>
         {visibleNav.map(([to, label, Icon, base]) => { const on = isActive(to, base); return (
           <NavLink key={to} to={to} className="flex min-w-0 flex-col items-center gap-0.5 py-1">
             <span className={cn('grid h-9 w-12 place-items-center rounded-full transition-all duration-200', on ? 'bg-forest text-white shadow-card' : 'text-soft')}><Icon size={19} /></span>

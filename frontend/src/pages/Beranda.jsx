@@ -22,6 +22,7 @@ export default function Beranda() {
   const state = useApi(() => api.dashboard(isoDate()), [])
   const [bell, setBell] = useState(false)
   const user = sessionStore.get()?.user
+  const branchManager = user?.role === 'kepala_cabang'
   const missing = state.data?.branches.filter((b) => !b.reported) ?? []
   return (<>
     <header className="mb-5 flex items-center gap-3">
@@ -36,7 +37,9 @@ export default function Beranda() {
       const diff = d.previousWaste ? Math.round(((d.waste - d.previousWaste) / d.previousWaste) * 100) : null
       const waiting = d.branchCount - d.reportedCount
       return (<>
-        <p className="mb-4 text-sm text-soft">{waiting ? `Menunggu laporan dari ${waiting} cabang. Angka hari ini masih sementara.` : 'Semua cabang sudah melapor hari ini.'}</p>
+        <p className="mb-4 text-sm text-soft">{branchManager
+          ? d.reportedCount ? 'Laporan cabang Anda sudah diterima hari ini.' : 'Laporan cabang Anda belum diterima hari ini.'
+          : waiting ? `Menunggu laporan dari ${waiting} cabang. Angka hari ini masih sementara.` : 'Semua cabang sudah melapor hari ini.'}</p>
         <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-12">
           <section className="relative col-span-2 overflow-hidden rounded-hero bg-gradient-to-br from-[#FFEDE2] via-peach to-[#FFC9B8] p-6 shadow-card lg:col-span-7 lg:row-span-2 lg:p-8">
             <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-[44%] [mask-image:linear-gradient(to_right,transparent,#000_55%)] md:w-[46%]"><img src={heroImage} alt="" decoding="async" className="h-full w-full object-cover object-center" /></div>
@@ -45,7 +48,7 @@ export default function Beranda() {
               <p className="num mt-2 text-display text-[#6F2418]">{d.reportedCount ? rupiah(d.waste) : '—'}</p>
               {diff !== null && <p className={cn('mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-xs font-bold', diff > 0 ? 'text-[#9E3424]' : 'text-forest')}>{diff > 0 ? <TrendingUp size={15} /> : <TrendingDown size={15} />}{diff === 0 ? 'Sama dengan kemarin' : `${Math.abs(diff)}% ${diff > 0 ? 'lebih tinggi' : 'lebih rendah'} dari kemarin`}</p>}
               <p className="mt-2 max-w-[13rem] text-xs text-[#7A3A2C] md:max-w-xs">Dihitung dari porsi sisa × modal, untuk {d.reportedCount} cabang yang sudah lapor.</p>
-              <Button asChild className="mt-6 lg:mt-auto"><Link to="/grafik">Lihat grafik <ArrowRight size={17} /></Link></Button>
+              <Button asChild className="mt-6 lg:mt-auto"><Link to={branchManager ? '/rincian-cabang' : '/grafik'}>{branchManager ? 'Lihat laporan' : 'Lihat grafik'} <ArrowRight size={17} /></Link></Button>
             </div>
           </section>
           <section className="col-span-2 rounded-card bg-gradient-to-br from-forest to-emerald p-5 text-white shadow-card lg:col-span-5">
@@ -66,7 +69,7 @@ export default function Beranda() {
             <p className="mt-2 text-xs text-soft">dari {d.cooked} porsi dimasak</p>
           </section>
         </div>
-        <div className="mb-3 mt-8 flex items-center justify-between gap-3"><h2 className="text-lg font-extrabold">Pantauan cabang</h2><Link to="/data-master/cabang" className="flex min-h-11 items-center text-sm font-bold text-emerald">Kelola cabang</Link></div>
+        <div className="mb-3 mt-8 flex items-center justify-between gap-3"><h2 className="text-lg font-extrabold">{branchManager ? 'Pantauan cabang Anda' : 'Pantauan cabang'}</h2>{!branchManager && <Link to="/data-master/cabang" className="flex min-h-11 items-center text-sm font-bold text-emerald">Kelola cabang</Link>}</div>
         <div className="grid gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-4">
           {d.branches.map((b, i) => {
             const rate = b.cooked ? Math.round((b.sold / b.cooked) * 100) : 0
