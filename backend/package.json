@@ -6,7 +6,7 @@
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "migrate:web": "node scripts/migrate-web.js",
-    "test": "jest --runInBand --testPathIgnorePatterns=tests/laporan.test.js",
+    "test": "jest --runInBand",
     "test:laporan": "jest --runInBand tests/laporan.test.js"
   },
   "dependencies": {

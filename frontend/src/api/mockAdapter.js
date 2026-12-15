@@ -18,7 +18,24 @@ const seed = () => ({
   branches: structuredClone(branchSeed),
   reports: reportSeed.map(({ daysAgo, ...r }) => ({ ...r, date: addDays(isoDate(), -daysAgo) })),
 })
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? seed() } catch { return seed() } }
+const load = () => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(KEY))
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return seed()
+    const defaults = seed()
+    return {
+      ...defaults,
+      ...stored,
+      account: { ...defaults.account, ...(stored.account || {}) },
+      accounts: Array.isArray(stored.accounts) ? stored.accounts : [],
+      menus: Array.isArray(stored.menus) ? stored.menus : defaults.menus,
+      branches: Array.isArray(stored.branches) ? stored.branches : defaults.branches,
+      reports: Array.isArray(stored.reports) ? stored.reports : defaults.reports,
+    }
+  } catch {
+    return seed()
+  }
+}
 db = load()
 const saveDb = () => { try { localStorage.setItem(KEY, JSON.stringify(db)) } catch {} }
 
@@ -28,7 +45,11 @@ const digest = async (text) => {
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 const passwordOk = async (p) => (db.account.pass ? (await digest(String(p))) === db.account.pass : p === user.password)
-const publicUser = () => ({ name: db.account.name, role: db.account.role, email: db.account.email })
+const publicUser = () => ({
+  name: db.account.name,
+  role: String(db.account.role).toLowerCase().includes('pemilik') ? 'pemilik' : db.account.role,
+  email: db.account.email,
+})
 
 // Gambar diperkecil (maks. 800 px, JPEG) supaya muat di localStorage yang kapasitasnya sekitar 5 MB.
 async function toDataUrl(file, config) {
@@ -115,7 +136,8 @@ const routes = [
     if (body.email.trim().toLowerCase() === db.account.email && (await passwordOk(body.password))) {
       return { token: 'mock-token', user: publicUser() }
     }
-    const account = db.accounts.find((a) => a.email.toLowerCase() === body.email.trim().toLowerCase())
+    const identifier = body.email.trim().toLowerCase()
+    const account = db.accounts.find((a) => a.email.toLowerCase() === identifier || (a.username || '').toLowerCase() === identifier)
     if (!account || !account.aktif) fail(config, 401, 'Email atau kata sandi salah.')
     if (!account.pass || (await digest(body.password)) !== account.pass) fail(config, 401, 'Email atau kata sandi salah.')
     return {
@@ -149,7 +171,7 @@ const routes = [
   ['post', /^\/akun$/, async ({ body, config }) => {
     if (db.accounts.some((a) => a.email.toLowerCase() === body.email.toLowerCase())) fail(config, 409, 'Email sudah digunakan')
     if (db.accounts.some((a) => String(a.cabang_id) === String(body.cabang_id) && a.aktif)) fail(config, 409, 'Cabang sudah memiliki kepala cabang aktif')
-    const row = { id: `a-${Date.now()}`, nama: body.nama, email: body.email.toLowerCase(), cabang_id: body.cabang_id, aktif: true, role: 'kepala_cabang', nama_cabang: db.branches.find((b) => String(b.id) === String(body.cabang_id))?.name, dibuat_pada: new Date().toISOString(), pass: await digest(body.password) }
+    const row = { id: `a-${Date.now()}`, nama: body.nama, email: body.email.toLowerCase(), username: body.username ? body.username.toLowerCase() : null, cabang_id: body.cabang_id, aktif: true, role: 'kepala_cabang', nama_cabang: db.branches.find((b) => String(b.id) === String(body.cabang_id))?.name, dibuat_pada: new Date().toISOString(), pass: await digest(body.password) }
     db.accounts.push(row); saveDb(); return row
   }],
   ['put', /^\/akun\/([^/]+)$/, ({ body, match, config }) => {

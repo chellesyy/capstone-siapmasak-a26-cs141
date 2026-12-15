@@ -149,12 +149,11 @@ router.put('/:id', pemilikAtauBot, async (req, res, next) => {
 
 router.get('/', pemilik, async (req, res, next) => {
   try {
-    const kondisi = [], params = [];
+    const kondisi = ['l.is_sintetis IS FALSE'], params = [];
     if (req.user.role === 'kepala_cabang') {
       params.push(req.user.cabang_id);
       kondisi.push(`l.cabang_id = $${params.length}`);
     }
-    kondisi.push('l.is_sintetis IS FALSE');
     if (req.query.cabang_id) { params.push(Number(req.query.cabang_id)); kondisi.push(`l.cabang_id = $${params.length}`); }
     if (req.query.dari) { params.push(req.query.dari); kondisi.push(`l.tanggal >= $${params.length}`); }
     if (req.query.sampai) { params.push(req.query.sampai); kondisi.push(`l.tanggal <= $${params.length}`); }
