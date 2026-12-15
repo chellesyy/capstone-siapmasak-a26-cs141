@@ -96,7 +96,7 @@ export default function Master({ resource, title, text, noun, fields, blank, val
       {form && <form onSubmit={submit} noValidate className="grid gap-3">
         {fields.map((f) => <label key={f.key}><span className="label">{f.label}</span>
           {f.multiple ? <select multiple className="field min-h-32" value={form[f.key] ?? []} onChange={(e) => setForm({ ...form, [f.key]: Array.from(e.target.selectedOptions, (option) => option.value) })}>{f.options.map((o) => <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? o[0].toUpperCase() + o.slice(1)}</option>)}</select>
-            : f.options ? <select className="field" value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}>{f.options.map((o) => <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? o[0].toUpperCase() + o.slice(1)}</option>)}</select>
+            : f.options ? <select className="field" value={f.type === 'boolean' ? String(Boolean(form[f.key])) : form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: f.type === 'boolean' ? e.target.value === 'true' : e.target.value })}>{f.options.map((o) => <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? o[0].toUpperCase() + o.slice(1)}</option>)}</select>
             : <input className="field" type={f.type || 'text'} inputMode={f.type === 'number' ? 'numeric' : undefined} aria-invalid={!!errors[f.key]} value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />}
           {f.hint && <span className="mt-1 block text-xs text-soft">{f.hint}</span>}
           {errors[f.key] && <span role="alert" className="mt-1 block text-xs font-bold text-coral">{errors[f.key]}</span>}</label>)}

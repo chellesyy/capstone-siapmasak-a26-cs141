@@ -9,8 +9,14 @@ export const short = (n) => n >= 1e6 ? `Rp${(n / 1e6).toLocaleString('id-ID', { 
 export const number = (n) => (n == null || Number.isNaN(Number(n)) ? '—' : idr.format(n))
 /** ratio 0.052 -> "5,2%" */
 export const percent = (ratio, digits = 1) => (ratio == null || !Number.isFinite(ratio) ? '—' : `${(ratio * 100).toLocaleString('id-ID', { maximumFractionDigits: digits })}%`)
-export const isoDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-export const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoDate(d) }
+export const isoDate = (d = new Date()) => new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',
+}).format(d)
+export const addDays = (iso, n) => {
+  const d = new Date(iso + 'T12:00:00')
+  d.setDate(d.getDate() + n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 export const dateLabel = (iso, o = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) => new Date(iso + 'T12:00:00').toLocaleDateString('id-ID', o)
 /** "8–14 Nov", "28 Nov–4 Des", atau "8 Nov" bila satu hari. */
 export function rangeLabel(from, to) {

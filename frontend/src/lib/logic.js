@@ -52,6 +52,19 @@ export function validateRows(rows) {
   })
 }
 
+export function validateDraftItems(items) {
+  return items.map((item) => {
+    if (!item.menu_id) return 'Pilih menu yang sesuai.'
+    if (item.dimasak === '' || item.sisa === '') return 'Lengkapi jumlah dimasak dan sisa.'
+    if (![item.dimasak, item.sisa].every((n) => Number.isInteger(Number(n)) && Number(n) >= 0)) {
+      return 'Jumlah porsi harus bilangan bulat, minimal 0.'
+    }
+    if (Number(item.sisa) > Number(item.dimasak)) return 'Sisa tidak boleh lebih besar dari jumlah dimasak.'
+    if (item.jam_habis && !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.jam_habis)) return 'Isi jam habis dengan format waktu yang benar.'
+    return null
+  })
+}
+
 /**
  * Membagi deret harian menjadi interval 7 hari berurutan sejak hari pertama.
  * Interval terakhir yang kurang dari 7 hari berlabel "Sisa N hari". Interval tanpa laporan bernilai null (bukan 0).

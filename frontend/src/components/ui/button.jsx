@@ -2,7 +2,7 @@ import { Slot } from '@radix-ui/react-slot'
 import { cva } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
-const variants = cva('inline-flex items-center justify-center gap-2 rounded-full font-bold transition active:scale-[.97] disabled:pointer-events-none disabled:opacity-45', {
+const variants = cva('inline-flex items-center justify-center gap-2 rounded-full text-sm font-bold transition active:scale-[.97] disabled:pointer-events-none disabled:opacity-45 sm:text-base', {
   variants: {
     variant: {
       primary: 'bg-forest text-white shadow-card hover:bg-emerald',
@@ -11,7 +11,7 @@ const variants = cva('inline-flex items-center justify-center gap-2 rounded-full
       danger: 'bg-coral text-white shadow-card hover:bg-[#B04432]',
       outlineDanger: 'bg-white text-coral ring-1 ring-coral/30 hover:bg-coral-soft',
     },
-    size: { md: 'h-12 px-6 text-sm', lg: 'h-14 px-8 text-base', icon: 'h-11 w-11' },
+    size: { md: 'h-11 px-5 sm:h-12 sm:px-6', lg: 'h-12 px-6 sm:h-14 sm:px-8', icon: 'h-11 w-11' },
   },
   defaultVariants: { variant: 'primary', size: 'md' },
 })

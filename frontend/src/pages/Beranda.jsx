@@ -19,7 +19,8 @@ function Spark({ values }) {
 const surfaces = ['bg-gradient-to-br from-white to-sage', 'bg-gradient-to-br from-white to-sky', 'bg-gradient-to-br from-white to-lavender', 'bg-gradient-to-br from-white to-butter']
 
 export default function Beranda() {
-  const state = useApi(() => api.dashboard(isoDate()), [])
+  const [date, setDate] = useState(isoDate())
+  const state = useApi(() => api.dashboard(date), [date])
   const [bell, setBell] = useState(false)
   const user = sessionStore.get()?.user
   const branchManager = user?.role === 'kepala_cabang'
@@ -33,13 +34,18 @@ export default function Beranda() {
       </div>
       <button onClick={() => setBell(true)} aria-label={`Notifikasi, ${missing.length} baru`} className="relative grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white shadow-card"><Bell size={20} />{missing.length > 0 && <span className="absolute right-3 top-3 h-2.5 w-2.5 rounded-full bg-coral ring-2 ring-white" />}</button>
     </header>
+    <label className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-card bg-white p-3 shadow-card">
+      <span className="font-bold">Tanggal laporan</span>
+      <input aria-label="Pilih tanggal laporan" type="date" className="field max-w-52" max={isoDate()} value={date} onChange={(e) => setDate(e.target.value || isoDate())} />
+    </label>
     <Loadable state={state} skeleton={<BerandaSkeleton />}>{(d) => {
       const diff = d.previousWaste ? Math.round(((d.waste - d.previousWaste) / d.previousWaste) * 100) : null
       const waiting = d.branchCount - d.reportedCount
       return (<>
-        <p className="mb-4 text-sm text-soft">{branchManager
+        <p role="status" className="mb-4 text-sm text-soft">{branchManager
           ? d.reportedCount ? 'Laporan cabang Anda sudah diterima hari ini.' : 'Laporan cabang Anda belum diterima hari ini.'
-          : waiting ? `Menunggu laporan dari ${waiting} cabang. Angka hari ini masih sementara.` : 'Semua cabang sudah melapor hari ini.'}</p>
+          : !d.reportedCount ? 'Belum ada laporan untuk tanggal ini.'
+            : waiting ? `Menunggu laporan dari ${waiting} cabang. Angka hari ini masih sementara.` : 'Semua cabang sudah melapor hari ini.'}</p>
         <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-12">
           <section className="relative col-span-2 overflow-hidden rounded-hero bg-gradient-to-br from-[#FFEDE2] via-peach to-[#FFC9B8] p-6 shadow-card lg:col-span-7 lg:row-span-2 lg:p-8">
             <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-[44%] [mask-image:linear-gradient(to_right,transparent,#000_55%)] md:w-[46%]"><img src={heroImage} alt="" decoding="async" className="h-full w-full object-cover object-center" /></div>

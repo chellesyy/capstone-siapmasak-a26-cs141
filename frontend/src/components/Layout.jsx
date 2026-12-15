@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BarChart3, ChefHat, ClipboardPaste, CookingPot, Database, Home, LogOut, Salad, Store, UserCog, Users } from 'lucide-react'
+import { BarChart3, ChefHat, ClipboardPaste, CookingPot, Database, Home, LogOut, PanelLeftClose, PanelLeftOpen, Salad, Store, UserCog, Users, X } from 'lucide-react'
 import { sessionStore, useMock } from '@/api/client'
 import { ConfirmModal } from '@/components/ui/confirm'
+import { dateLabel, isoDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const nav = [
@@ -13,10 +14,10 @@ const branchNav = [
   ['/', 'Beranda', Home], ['/rincian-cabang', 'Laporan Cabang', Store],
   ['/menu-cabang', 'Menu Cabang', Salad], ['/tempel', 'Input Laporan', ClipboardPaste],
 ]
-export const Logo = ({ className }) => (
+export const Logo = ({ className, compact = false }) => (
   <div className={cn('flex items-center gap-2.5', className)}>
-    <span className="grid h-10 w-10 place-items-center rounded-2xl bg-forest text-white shadow-card"><CookingPot size={20} /></span>
-    <span className="text-lg font-extrabold tracking-tight text-forest">SiapMasak</span>
+    <span className="grid h-9 w-9 place-items-center rounded-2xl bg-forest text-white shadow-card sm:h-10 sm:w-10"><CookingPot size={19} /></span>
+    {!compact && <span className="text-base font-extrabold tracking-tight text-forest sm:text-lg">SiapMasak</span>}
   </div>
 )
 export default function Layout() {
@@ -27,41 +28,57 @@ export default function Layout() {
   const visibleNav = owner
     ? [...nav, ['/manajemen-akun', 'Kelola Akun', Users]]
     : branchNav
+  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches)
   const [askLogout, setAskLogout] = useState(false)
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)')
+    const sync = () => setSidebarOpen(desktop.matches)
+    desktop.addEventListener('change', sync)
+    return () => desktop.removeEventListener('change', sync)
+  }, [])
+  useEffect(() => {
+    if (!window.matchMedia('(min-width: 1024px)').matches) setSidebarOpen(false)
+  }, [pathname])
   // Sesi hanya berakhir setelah pengguna menekan "Ya, Keluar" di modal konfirmasi.
   const logout = () => { sessionStore.set(null); setAskLogout(false); go('/login', { replace: true }) }
   const isActive = (to, base) => base ? pathname.startsWith(base) : to === '/' ? pathname === '/' || pathname.startsWith('/cabang/') : pathname === to
   return (
-    <div className="min-h-dvh lg:pl-72">
-      <aside className="fixed inset-y-4 left-4 hidden w-64 flex-col rounded-hero bg-white p-5 shadow-card lg:flex">
-        <Logo />
+    <div className={cn('min-h-dvh transition-[padding] duration-200', sidebarOpen ? 'lg:pl-72' : 'lg:pl-24')}>
+      {sidebarOpen && <button type="button" aria-label="Tutup navigasi" onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-40 bg-ink/30 lg:hidden" />}
+      <aside className={cn(
+        'fixed inset-y-3 left-3 z-50 flex w-[min(18rem,calc(100vw-1.5rem))] flex-col overflow-y-auto overscroll-contain rounded-hero bg-white p-4 shadow-card transition-[transform,width] duration-200 sm:p-5 lg:inset-y-4 lg:left-4',
+        sidebarOpen ? 'translate-x-0 lg:w-64' : '-translate-x-[calc(100%+1rem)] lg:translate-x-0 lg:w-20',
+      )}>
+        <div className={cn('flex items-center', sidebarOpen ? 'justify-between' : 'flex-col justify-center gap-2')}>
+          <Logo compact={!sidebarOpen} />
+          <button type="button" aria-label={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'} title={sidebarOpen ? 'Ciutkan sidebar' : 'Buka sidebar'} onClick={() => setSidebarOpen((open) => !open)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-soft hover:bg-sage hover:text-forest">
+            {sidebarOpen ? <><PanelLeftClose className="hidden lg:block" size={19} /><X className="lg:hidden" size={19} /></> : <PanelLeftOpen size={19} />}
+          </button>
+        </div>
+        {sidebarOpen && <time className="mt-2 text-sm font-semibold text-soft lg:text-base">{dateLabel(isoDate(), { weekday: 'short', day: 'numeric', month: 'short' })}</time>}
         <nav aria-label="Navigasi utama" className="mt-8 grid gap-1.5">
           {visibleNav.map(([to, label, Icon, base]) => (
-            <NavLink key={to} to={to} className={cn('flex h-12 items-center gap-3 rounded-full px-4 text-sm font-bold transition', isActive(to, base) ? 'bg-forest text-white shadow-card' : 'text-soft hover:bg-sage hover:text-forest')}><Icon size={19} />{label}</NavLink>
+            <NavLink key={to} to={to} aria-label={label} title={sidebarOpen ? undefined : label} onClick={() => { if (!window.matchMedia('(min-width: 1024px)').matches) setSidebarOpen(false) }} className={cn('flex h-12 items-center rounded-full text-xs font-bold transition lg:text-sm', sidebarOpen ? 'gap-3 px-4' : 'justify-center px-2', isActive(to, base) ? 'bg-forest text-white shadow-card' : 'text-soft hover:bg-sage hover:text-forest')}><Icon size={19} />{sidebarOpen && label}</NavLink>
           ))}
         </nav>
-        <div className="mt-auto rounded-card bg-sage p-4">
-          <p className="text-sm font-extrabold">{user?.name}</p><p className="text-xs text-soft">{user?.role}</p>
-          <NavLink to="/akun" className="mt-3 flex h-8 items-center gap-2 text-sm font-bold text-forest"><UserCog size={16} />Akun</NavLink>
-          <button onClick={() => setAskLogout(true)} className="mt-3 flex h-11 items-center gap-2 text-sm font-bold text-forest"><LogOut size={16} />Keluar</button>
-        </div>
+        {sidebarOpen ? <div className="mt-auto rounded-card bg-sage p-4">
+          <p className="text-xs font-extrabold lg:text-sm">{user?.name}</p><p className="text-[11px] text-soft lg:text-xs">{user?.role}</p>
+          <NavLink to="/akun" className="mt-3 flex h-8 items-center gap-2 text-xs font-bold text-forest lg:text-sm"><UserCog size={16} />Akun</NavLink>
+          <button onClick={() => setAskLogout(true)} className="mt-3 flex h-11 items-center gap-2 text-xs font-bold text-forest lg:text-sm"><LogOut size={16} />Keluar</button>
+        </div> : <div className="mt-auto grid gap-2 lg:grid">
+          <NavLink to="/akun" aria-label="Akun" title="Akun" className="grid h-11 place-items-center rounded-full text-forest hover:bg-sage"><UserCog size={18} /></NavLink>
+          <button onClick={() => setAskLogout(true)} aria-label="Keluar" title="Keluar" className="grid h-11 place-items-center rounded-full text-forest hover:bg-sage"><LogOut size={18} /></button>
+        </div>}
       </aside>
-      <header className="flex items-center justify-between px-4 pt-4 lg:hidden">
-        <Logo />
-        <NavLink to="/akun" aria-label="Pengaturan akun" className="ml-auto mr-2 grid h-11 w-11 place-items-center rounded-full bg-white text-forest shadow-card"><UserCog size={18} /></NavLink>
-        <button onClick={() => setAskLogout(true)} aria-label="Keluar" className="grid h-11 w-11 place-items-center rounded-full bg-white text-forest shadow-card"><LogOut size={18} /></button>
+      <header className="flex items-center gap-3 px-4 pt-4 lg:hidden">
+        <button type="button" aria-label="Buka navigasi" onClick={() => setSidebarOpen(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-soft hover:bg-sage hover:text-forest"><PanelLeftOpen size={19} /></button>
+        <Logo className="shrink-0" />
+        <time className="ml-auto text-base font-bold text-soft">{dateLabel(isoDate(), { day: 'numeric', month: 'short' })}</time>
       </header>
-      <main className="mx-auto max-w-6xl px-4 pb-32 pt-5 md:px-8 lg:pb-12 lg:pt-8">
+      <main className="mx-auto max-w-6xl px-4 pb-8 pt-4 sm:pb-10 sm:pt-5 md:px-8 lg:pb-12 lg:pt-8">
         <Outlet />
         {useMock && <p className="mt-8 text-center text-xs text-soft">Mode demo: data hanya tersimpan di browser ini.</p>}
       </main>
-      <nav aria-label="Navigasi bawah" className={cn('fixed inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md rounded-[28px] border border-white bg-white/85 p-1.5 shadow-float backdrop-blur-xl lg:hidden', visibleNav.length > 6 ? 'grid-cols-7' : visibleNav.length === 4 ? 'grid-cols-4' : 'grid-cols-6')}>
-        {visibleNav.map(([to, label, Icon, base]) => { const on = isActive(to, base); return (
-          <NavLink key={to} to={to} className="flex min-w-0 flex-col items-center gap-0.5 py-1">
-            <span className={cn('grid h-9 w-12 place-items-center rounded-full transition-all duration-200', on ? 'bg-forest text-white shadow-card' : 'text-soft')}><Icon size={19} /></span>
-            <span className={cn('whitespace-nowrap text-[10px] font-bold', on ? 'text-forest' : 'text-soft')}>{label}</span>
-          </NavLink>) })}
-      </nav>
       <ConfirmModal open={askLogout} onClose={() => setAskLogout(false)} title="Keluar dari SiapMasak?" description="Apakah Anda yakin ingin mengakhiri sesi dan keluar dari akun Anda?" cancelLabel="Batal" confirmLabel="Ya, Keluar" onConfirm={logout} />
     </div>
   )

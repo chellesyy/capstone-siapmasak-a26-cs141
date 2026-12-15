@@ -1,15 +1,27 @@
 /** Every network call in the app goes through this file. */
-import { client } from './client'
+import { client, useMock } from './client'
 const data = (p) => p.then((r) => r.data)
 const sendImage = (url, file) => data(client.post(url, file, { headers: { 'Content-Type': file.type }, timeout: 60000 }))
+const numericBranchId = (id) => {
+  const value = String(id)
+  const match = value.match(/^c?(\d+)$/i)
+  return match ? Number(match[1]) : id
+}
 export const api = {
   login: (body) => data(client.post('/auth/login', body)),
   dashboard: (date) => data(client.get('/dashboard', { params: { date } })),
   analytics: (days, branchId) => data(client.get('/analytics', { params: { days, branchId } })),
-  recommendations: (branchId, date) => data(client.get('/rencana', { params: { branchId, date } })).then((plan) => plan.items),
+  recommendations: (branchId, date) => data(client.get('/recommendations', { params: { branchId, date } })),
   reportExists: (branchId, date) => data(client.get('/reports', { params: { branchId, date } })),
   saveReport: (body) => data(client.post('/reports', body)),
-  parseReport: (body) => data(client.post('/reports/parse', body, { timeout: 65000 })),
+  draft: ({ teks, cabang_id, tanggal }) => data(client.post('/laporan/draft', {
+    teks,
+    cabang_id: useMock ? cabang_id : numericBranchId(cabang_id),
+    tanggal,
+    sumber: 'web',
+  }, { timeout: 65000 })),
+  ubahLaporan: (id, body) => data(client.put(`/laporan/${id}`, body)),
+  konfirmasi: (id) => data(client.post(`/laporan/${id}/konfirmasi`)),
   uploadMenuImage: (id, file) => sendImage(`/menus/${id}/image`, file),
   removeMenuImage: (id) => data(client.delete(`/menus/${id}/image`)),
   changeEmail: (body) => data(client.put('/auth/email', body)),

@@ -75,7 +75,7 @@ function WeeklyBars({ weeks, dataKey, name, color, kind }) {
   )
 }
 
-const MenuChip = ({ prefix, menu, unit }) => menu && <span className="inline-flex max-w-full items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3 text-xs font-bold shadow-card"><CategoryIcon category={menu.category} className="h-7 w-7 shrink-0 rounded-full" /><span className="truncate"><span className="font-semibold text-soft">{prefix}</span> {menu.name}<span className="num font-semibold text-soft"> · {number(menu[unit])} porsi</span></span></span>
+const MenuChip = ({ prefix, menu, unit }) => menu && <span className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3 text-xs font-bold shadow-card"><CategoryIcon category={menu.category} className="h-7 w-7 shrink-0 rounded-full" /><span className="min-w-0 whitespace-normal break-words"><span className="font-semibold text-soft">{prefix}</span> {menu.name}<span className="num font-semibold text-soft"> · {number(menu[unit])} porsi</span></span></span>
 
 /* ---------- informasi kerugian ---------- */
 function LossHero({ d }) {
@@ -121,14 +121,14 @@ function MenuLoss({ d }) {
       <p className="mb-4 text-xs text-soft">Diurutkan dari yang terbesar, {rangeLabel(range.from, range.to)}. Total kerugian = porsi terbuang × modal per porsi (dari laporan).</p>
       <ul className="grid gap-3">
         {byMenu.map((m, i) => (
-          <li key={m.id} className="rounded-card bg-ivory p-3 ring-1 ring-forest/5 md:p-4">
+          <li key={m.id} className="min-w-0 rounded-card bg-ivory p-3 ring-1 ring-forest/5 md:p-4">
             <div className="flex items-center gap-3">
               <CategoryIcon category={m.category} className="h-12 w-12 shrink-0 rounded-2xl shadow-card" />
               <div className="min-w-0 flex-1"><p className="truncate font-extrabold">{m.name}</p><p className="text-xs text-soft">{categoryLabel(m.category)}</p></div>
               {total.waste > 0 && <span className="num shrink-0 rounded-full bg-coral-soft px-2.5 py-1 text-xs font-bold text-[#9E3424]">{percent(m.waste / total.waste, 0)} dari total</span>}
             </div>
             <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-coral-soft" aria-hidden="true"><div className="h-full origin-left rounded-full bg-coral [animation:grow_.7s_ease-out_both]" style={{ width: `${(m.waste / max) * 100}%`, animationDelay: `${i * 60}ms` }} /></div>
-            <dl className="num mt-3 grid grid-cols-3 gap-2 text-xs">
+            <dl className="num mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
               <div><dt className="text-soft">Porsi terbuang</dt><dd className="mt-0.5 text-sm font-extrabold">{number(m.leftover)} porsi</dd></div>
               <div><dt className="text-soft">Modal per porsi</dt><dd className="mt-0.5 text-sm font-extrabold">{m.unitCost == null ? '—' : rupiah(m.unitCost)}</dd></div>
               <div className="text-right"><dt className="text-soft">Total kerugian</dt><dd className="mt-0.5 text-sm font-extrabold text-[#9E3424]">{rupiah(m.waste)}</dd></div>
@@ -164,11 +164,11 @@ export default function Grafik() {
           <ul className="mt-3 flex flex-wrap gap-2">{d.weeks.map((w) => <li key={w.label} className="rounded-full bg-sage px-3 py-1.5 text-xs font-bold text-forest">{w.label}<span className="font-semibold text-soft"> · {rangeLabel(w.from, w.to)}{w.reports ? '' : ' · belum ada laporan'}</span></li>)}</ul>
         </section>}
         <section className="rounded-hero bg-sage p-4 shadow-card md:p-6 lg:col-span-6">
-          <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="font-extrabold">{weekly ? 'Omzet mingguan' : 'Omzet harian'}</h2><p className="mb-4 text-xs text-soft">{weekly ? '30 hari terakhir, per interval 7 hari.' : `${days} hari terakhir.`} Hari ini bisa belum lengkap.</p></div><MenuChip prefix="Terlaris:" menu={bestSeller} unit="sold" /></div>
+          <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0 flex-1"><h2 className="font-extrabold">{weekly ? 'Omzet mingguan' : 'Omzet harian'}</h2><p className="mb-4 text-xs text-soft">{weekly ? '30 hari terakhir, per interval 7 hari.' : `${days} hari terakhir.`} Hari ini bisa belum lengkap.</p></div><MenuChip prefix="Terlaris:" menu={bestSeller} unit="sold" /></div>
           {weekly ? <WeeklyBars weeks={d.weeks} dataKey="revenue" name="Omzet" color={REV} kind="revenue" /> : <Trend id="rev" data={d.series} dataKey="revenue" name="Omzet" color={REV} kind="revenue" />}
         </section>
         <section className="rounded-hero bg-[#FFF0E9] p-4 shadow-card md:p-6 lg:col-span-6">
-          <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="font-extrabold">{weekly ? 'Nilai lauk terbuang mingguan' : 'Nilai lauk terbuang'}</h2><p className="mb-4 text-xs text-soft">Hari ini bisa belum lengkap bila ada cabang belum lapor. Hari tertinggi: {dateLabel(worst.date, { day: 'numeric', month: 'short' })}.</p></div><MenuChip prefix="Terbanyak:" menu={mostWasted} unit="leftover" /></div>
+          <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0 flex-1"><h2 className="font-extrabold">{weekly ? 'Nilai lauk terbuang mingguan' : 'Nilai lauk terbuang'}</h2><p className="mb-4 text-xs text-soft">Hari ini bisa belum lengkap bila ada cabang belum lapor. Hari tertinggi: {dateLabel(worst.date, { day: 'numeric', month: 'short' })}.</p></div><MenuChip prefix="Terbanyak:" menu={mostWasted} unit="leftover" /></div>
           {weekly ? <WeeklyBars weeks={d.weeks} dataKey="waste" name="Terbuang" color={WASTE} kind="waste" /> : <Trend id="waste" data={d.series} dataKey="waste" name="Terbuang" color={WASTE} kind="waste" />}
         </section>
         <MenuLoss d={d} />

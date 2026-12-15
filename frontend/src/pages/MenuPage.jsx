@@ -9,7 +9,7 @@ import { rupiah } from '@/lib/format'
 import { assetUrl } from '@/lib/assets'
 import { cn } from '@/lib/utils'
 
-const fields = [{ key: 'name', label: 'Nama menu' }, { key: 'category', label: 'Kategori', options: Object.entries(CATEGORIES).map(([value, c]) => ({ value, label: c.label })) }, { key: 'price', label: 'Harga jual per porsi (Rp)', type: 'number' }, { key: 'cost', label: 'Modal per porsi (Rp)', type: 'number' }]
+const fields = [{ key: 'name', label: 'Nama menu' }, { key: 'category', label: 'Kategori', options: Object.entries(CATEGORIES).map(([value, c]) => ({ value, label: c.label })) }, { key: 'price', label: 'Harga jual per porsi (Rp)', type: 'number' }, { key: 'cost', label: 'Modal per porsi (Rp)', type: 'number' }, { key: 'canResell', label: 'Boleh dijual besok?', type: 'boolean', options: [{ value: true, label: 'Ya' }, { value: false, label: 'Tidak' }] }]
 function validate(v, list) {
   const e = {}
   if (!v.name) e.name = 'Nama menu wajib diisi.'
@@ -32,7 +32,7 @@ export default function MenuPage() {
     options: branches.map((branch) => ({ value: String(branch.id), label: `${branch.name}${branch.active ? '' : ' (nonaktif)'}` })),
   }]
   return <Master withImage resource="menus" noun="Menu" title="Menu" text="Atur harga, modal, dan cabang yang menyediakan setiap menu." fields={menuFields} validate={validate} searchKeys={['name', 'category']}
-    blank={{ name: '', category: 'daging', price: '', cost: '', active: true, branchIds: [] }}
+    blank={{ name: '', category: 'daging', price: '', cost: '', canResell: false, active: true, branchIds: [] }}
     skeleton={<CardGridSkeleton media="h-24" lines={2} />}
     emptyOff={{ title: 'Tidak ada menu yang dinonaktifkan', text: 'Semua menu sedang dijual. Menu yang dinonaktifkan akan muncul di sini dan bisa diaktifkan kembali atau dihapus permanen.', visual: <div className="mx-auto grid h-32 w-52 place-items-center rounded-[22px] bg-sage text-muted shadow-card ring-4 ring-white"><Salad size={44} strokeWidth={1.5} aria-hidden="true" /></div> }}
     onDelete={(r) => r.mode === 'archived' ? `${r.name} dihapus dari daftar menu. Laporan lama yang memakai menu ini tetap utuh.` : `${r.name} dihapus permanen.`}
@@ -44,6 +44,7 @@ export default function MenuPage() {
       <p className="mt-2 text-xs text-soft">Cabang: {branches.filter((branch) => (m.branchIds || []).includes(String(branch.id))).map((branch) => branch.name).join(', ') || 'Belum ditetapkan'}</p>
       <p className="num mt-3 text-kpi text-forest">{rupiah(m.price)}</p>
       <div className="num mt-1 flex flex-wrap justify-between gap-1 text-xs font-semibold text-soft"><span>Modal {rupiah(m.cost)}</span><span>Margin {Math.round(((m.price - m.cost) / m.price) * 100)}%</span></div>
+      <p className="mt-2 text-base text-soft">Boleh dijual besok: <strong className="text-forest">{m.canResell ? 'Ya' : 'Tidak'}</strong></p>
       {m.active
         ? <Button variant="soft" className="mt-4 w-full" onClick={edit} aria-label={`Ubah ${m.name}`}><Pencil size={16} />Ubah</Button>
         : <div className="mt-4 grid gap-2 sm:grid-cols-2">

@@ -4,7 +4,7 @@ import menuSeed from '../mocks/menus.json'
 import branchSeed from '../mocks/branches.json'
 import reportSeed from '../mocks/reports.json'
 import { addDays, isoDate } from '../lib/format'
-import { recommend, summarize, weeklyBuckets } from '../lib/logic'
+import { parseReport, recommend, summarize, weeklyBuckets } from '../lib/logic'
 import { CATEGORIES } from '../lib/categories'
 import { checkImage } from '../lib/assets'
 
@@ -14,6 +14,7 @@ const KEY = 'sm.mockdb'
 const seed = () => ({
   account: { email: user.email, name: user.name, role: 'pemilik', pass: null },
   accounts: [],
+  drafts: [],
   menus: structuredClone(menuSeed).map((menu) => ({ ...menu, branchIds: branchSeed.map((branch) => String(branch.id)) })),
   branches: structuredClone(branchSeed),
   reports: reportSeed.map(({ daysAgo, ...r }) => ({ ...r, date: addDays(isoDate(), -daysAgo) })),
@@ -28,6 +29,7 @@ const load = () => {
       ...stored,
       account: { ...defaults.account, ...(stored.account || {}) },
       accounts: Array.isArray(stored.accounts) ? stored.accounts : [],
+      drafts: Array.isArray(stored.drafts) ? stored.drafts : [],
       menus: Array.isArray(stored.menus) ? stored.menus.map((menu) => ({
         ...menu,
         branchIds: Array.isArray(menu.branchIds)
@@ -111,6 +113,14 @@ const fail = (config, status, message) => {
 const usage = (menuId) => db.reports.reduce((a, r) => a + r.items.filter((i) => i.menuId === menuId).length, 0)
 const visibleMenus = () => db.menus.filter((m) => !m.deleted).map((m) => ({ ...m, usageCount: usage(m.id) }))
 
+function summarizeReports(reports) {
+  const total = summarize(reports.flatMap((r) => r.items))
+  total.revenue = reports.reduce((sum, report) => (
+    sum + (report.revenue == null ? summarize(report.items).revenue : Number(report.revenue))
+  ), 0)
+  return total
+}
+
 function dashboard(date, branchId) {
   const reports = db.reports.filter((r) => branchId == null || String(r.branchId) === String(branchId))
   const reportsByDate = (id, target) => reports.find((r) => String(r.branchId) === String(id) && r.date === target)
@@ -119,10 +129,10 @@ function dashboard(date, branchId) {
     const trend = Array.from({ length: 7 }, (_, i) => {
       const x = reportsByDate(b.id, addDays(date, i - 6)); return x ? summarize(x.items).revenue : null
     })
-    return { ...b, reported: !!r, trend, ...summarize(r?.items ?? []) }
+    return { ...b, reported: !!r, trend, ...summarize(r?.items ?? []), ...(r?.revenue != null && { revenue: Number(r.revenue) }) }
   })
   const reported = branches.filter((b) => b.reported)
-  const total = summarize(reports.filter((r) => r.date === date && reported.some((b) => b.id === r.branchId)).flatMap((r) => r.items))
+  const total = summarizeReports(reports.filter((r) => r.date === date && reported.some((b) => String(b.id) === String(r.branchId))))
   // Compare yesterday for the same branches only, so a missing report doesn't look like an improvement.
   const prev = reported.map((b) => reportsByDate(b.id, addDays(date, -1)))
   const previousWaste = reported.length && prev.every(Boolean) ? summarize(prev.flatMap((r) => r.items)).waste : null
@@ -133,13 +143,13 @@ function analytics(params) {
   const days = Math.min(366, Math.max(1, Math.floor(Number(params.days)) || 7))
   const pick = (date) => db.reports.filter((r) => r.date === date && (!params.branchId || r.branchId === params.branchId))
   const dates = Array.from({ length: days }, (_, i) => addDays(isoDate(), i - days + 1))
-  const series = dates.map((date) => { const rs = pick(date); return { date, reports: rs.length, ...(rs.length ? summarize(rs.flatMap((r) => r.items)) : { revenue: null, waste: null, leftover: null }) } })
+  const series = dates.map((date) => { const rs = pick(date); return { date, reports: rs.length, ...(rs.length ? summarizeReports(rs) : { revenue: null, waste: null, leftover: null }) } })
   const all = dates.flatMap(pick).flatMap((r) => r.items)
   const byMenu = db.menus.map((m) => {
     const agg = summarize(all.filter((i) => i.menuId === m.id))
     return { id: m.id, name: m.name, category: m.category, ...agg, unitCost: agg.leftover ? Math.round(agg.waste / agg.leftover) : null, avgPrice: agg.sold ? Math.round(agg.revenue / agg.sold) : null }
   }).filter((m) => m.cooked).sort((a, b) => b.waste - a.waste)
-  return { range: { from: dates[0], to: dates.at(-1), days }, series, weeks: weeklyBuckets(series), byMenu, total: summarize(all) }
+  return { range: { from: dates[0], to: dates.at(-1), days }, series, weeks: weeklyBuckets(series), byMenu, total: summarizeReports(dates.flatMap(pick)) }
 }
 
 function monitoring(id, { from = isoDate(), to }, config) {
@@ -158,7 +168,11 @@ function monitoring(id, { from = isoDate(), to }, config) {
     .sort((a, b) => (a.date === b.date ? a.name.localeCompare(b.name) : a.date < b.date ? 1 : -1))
   const status = { totalDays, reportedDays: reported.size, hasReports: reported.size > 0, missingDates }
   let summary = null
-  if (status.hasReports) { const s = summarize(items); summary = { ...s, sellThrough: s.cooked ? s.sold / s.cooked : null, wasteShare: s.revenue ? s.waste / s.revenue : null } }
+  if (status.hasReports) {
+    const s = summarize(items)
+    s.revenue = reps.reduce((sum, report) => sum + (report.revenue == null ? summarize(report.items).revenue : Number(report.revenue)), 0)
+    summary = { ...s, sellThrough: s.cooked ? s.sold / s.cooked : null, wasteShare: s.revenue ? s.waste / s.revenue : null }
+  }
   const byMenu = new Map()
   for (const it of items) {
     const m = byMenu.get(it.menuId) ?? { menuId: it.menuId, name: it.name, category: it.category, cooked: 0, sold: 0, leftover: 0, waste: 0, revenue: 0, days: 0 }
@@ -171,6 +185,75 @@ function monitoring(id, { from = isoDate(), to }, config) {
 }
 
 const routes = [
+  ['post', /^\/laporan\/draft$/, ({ body, config }) => {
+    if (!String(body.teks || '').trim() || !body.cabang_id || !body.tanggal) fail(config, 400, 'Lengkapi cabang, tanggal, dan teks laporan.')
+    const branchKey = String(scopedBranch(config, body.cabang_id))
+    const branch = db.branches.find((b) => String(b.id) === branchKey || String(b.id).replace(/^c/i, '') === branchKey)
+    if (!branch) fail(config, 404, 'Cabang tidak ditemukan.')
+    if (!branch.active) fail(config, 409, 'Cabang sudah nonaktif.')
+
+    const availableMenus = db.menus.filter((m) => m.active && !m.deleted && (m.branchIds || []).includes(String(branch.id)))
+    const parsed = parseReport(body.teks, availableMenus)
+    const items = parsed.rows.map((row) => ({
+      nama_asli: row.label,
+      menu_id: row.menuId,
+      dimasak: row.cooked,
+      sisa: row.leftover,
+      jam_habis: null,
+    }))
+    const valid = parsed.rows.flatMap((row) => {
+      const menu = availableMenus.find((m) => m.id === row.menuId)
+      if (!menu || !Number.isInteger(row.cooked) || !Number.isInteger(row.sold) || !Number.isInteger(row.leftover)) return []
+      return [{ cooked: row.cooked, sold: row.sold, leftover: row.leftover, price: menu.price, cost: menu.canResell ? 0 : menu.cost }]
+    })
+    const totals = summarize(valid)
+    const amount = (label) => {
+      const line = String(body.teks).split(/\r?\n/).find((value) => new RegExp(`^\\s*${label}\\b`, 'i').test(value))
+      const number = line?.match(/(?:rp\s*)?([\d][\d.,]*)/i)?.[1]
+      return number ? Number(number.replace(/\D/g, '')) : null
+    }
+    const id = `draft-${Date.now()}`
+    const draft = {
+      laporan_id: id,
+      cabang_id: branch.id,
+      tanggal: body.tanggal,
+      omzet: amount('omzet') ?? totals.revenue,
+      belanja: amount('belanja') ?? valid.reduce((sum, row) => sum + row.cooked * row.cost, 0),
+      items,
+      tidak_terbaca: parsed.skipped.filter((line) => !/^\s*(omzet|belanja)\b/i.test(line)),
+    }
+    db.drafts.push(draft)
+    return draft
+  }],
+  ['put', /^\/laporan\/([^/]+)$/, ({ body, match, config }) => {
+    const draft = db.drafts.find((entry) => entry.laporan_id === match[1])
+    if (!draft) fail(config, 404, 'Draft laporan tidak ditemukan.')
+    draft.omzet = Number(body.omzet)
+    draft.belanja = Number(body.belanja)
+    draft.items = body.items
+    return { ok: true }
+  }],
+  ['post', /^\/laporan\/([^/]+)\/konfirmasi$/, ({ match, config }) => {
+    const index = db.drafts.findIndex((entry) => entry.laporan_id === match[1])
+    if (index < 0) fail(config, 404, 'Draft laporan tidak ditemukan.')
+    const draft = db.drafts[index]
+    const items = draft.items.flatMap((item) => {
+      const menu = db.menus.find((entry) => entry.id === item.menu_id && entry.active && !entry.deleted)
+      if (!menu) return []
+      const cooked = Number(item.dimasak), leftover = Number(item.sisa)
+      return [{
+        menuId: menu.id, cooked, sold: cooked - leftover, leftover,
+        price: menu.price, cost: menu.canResell ? 0 : menu.cost,
+      }]
+    })
+    db.reports = db.reports.filter((report) => !(String(report.branchId) === String(draft.cabang_id) && report.date === draft.tanggal))
+    db.reports.push({
+      branchId: draft.cabang_id, date: draft.tanggal, revenue: Number(draft.omzet),
+      purchase: Number(draft.belanja), items,
+    })
+    db.drafts.splice(index, 1)
+    return { laporan_id: draft.laporan_id, status: 'final', omzet: draft.omzet, belanja: draft.belanja }
+  }],
   ['post', /^\/auth\/login$/, async ({ body, config }) => {
     if (body.email.trim().toLowerCase() === db.account.email && (await passwordOk(body.password))) {
       return sessionFor()

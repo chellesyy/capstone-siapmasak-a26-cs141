@@ -27,6 +27,7 @@ export default function Rencana() {
       : branches.loading ? <RencanaSkeleton />
       : !active.length ? <EmptyState title="Belum ada cabang aktif" text="Tambahkan atau aktifkan cabang untuk melihat saran porsi." />
       : <Loadable state={state} skeleton={<RencanaSkeleton />}>{(rows) => {
+      if (!rows.length || rows.every((row) => !row.result)) return <EmptyState title="Belum ada laporan untuk tanggal ini" text="Saran porsi akan muncul setelah tersedia riwayat laporan harian untuk cabang dan tanggal yang dipilih." />
       const ok = rows.filter((r) => r.result)
       const total = ok.reduce((a, r) => a + r.result.portions, 0)
       return (<>

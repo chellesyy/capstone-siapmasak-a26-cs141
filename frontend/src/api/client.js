@@ -2,8 +2,13 @@ import axios from 'axios'
 import { mockAdapter } from './mockAdapter'
 
 export const useMock = import.meta.env.VITE_USE_MOCK === 'true'
+const configuredApiUrl = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
+const apiBaseUrl = configuredApiUrl
+  ? `${configuredApiUrl.replace(/\/api(?:\/v1)?$/i, '')}/api/v1`
+  : '/api/v1'
+
 export const client = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api/v1',
+  baseURL: apiBaseUrl,
   timeout: 15000,
   ...(useMock && { adapter: mockAdapter }),
 })
@@ -11,6 +16,14 @@ client.interceptors.request.use((c) => {
   const token = sessionStore.get()?.token
   if (token) c.headers.Authorization = `Bearer ${token}`
   return c
+})
+client.interceptors.response.use((response) => response, (error) => {
+  const message = error.response?.data?.message || error.response?.data?.error || ''
+  if (error.response?.status === 401 && /token|silakan login|akun tidak aktif|kedaluwarsa/i.test(message)) {
+    sessionStore.set(null)
+    if (window.location.pathname !== '/login') window.location.assign('/login')
+  }
+  return Promise.reject(error)
 })
 
 let memory = null

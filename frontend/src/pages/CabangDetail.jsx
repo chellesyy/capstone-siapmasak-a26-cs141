@@ -127,7 +127,7 @@ export default function CabangDetail({ idOverride, hideBack = false, hideFilters
       {branch ? <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-3"><h1 className="text-title">{branch.name}</h1><Badge tone={branch.active ? 'good' : 'off'}>{branch.active ? 'Aktif' : 'Nonaktif'}</Badge></div>
         <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-soft">{[[MapPin, branch.address], [UserRound, branch.manager], [Clock, `Tutup ${branch.closing.replace(':', '.')}`]].map(([Icon, t], n) => <li key={n} className="flex items-center gap-1.5"><Icon size={15} className="text-emerald" aria-hidden="true" />{t}</li>)}</ul>
-      </div> : <div role="status" aria-busy="true" aria-label="Memuat"><Sk className="h-9 w-64 max-w-full rounded-full" /><Sk className="mt-3 h-4 w-80 max-w-full rounded-full" /></div>}
+      </div> : <div role="status" aria-busy="true" aria-label="Memuat" className="min-w-0 max-w-full"><Sk className="h-9 w-64 max-w-full rounded-full" /><Sk className="mt-3 h-4 w-80 max-w-full rounded-full" /></div>}
       {!hideActions && branch?.active && <div className="flex flex-wrap gap-2"><Button variant="soft" asChild><Link to={`/rencana?cabang=${branch.id}`}><ChefHat size={17} />Rencana masak</Link></Button><Button asChild><Link to={`/tempel?cabang=${branch.id}`}><ClipboardPaste size={17} />Tempel laporan</Link></Button></div>}
     </header>
 

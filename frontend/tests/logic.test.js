@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseReport, validateRows, recommend, summarize } from '../src/lib/logic.js'
+import { parseReport, validateDraftItems, validateRows, recommend, summarize } from '../src/lib/logic.js'
 const menus = [{ id: 'a', name: 'Ayam Pop' }, { id: 'b', name: 'Ayam Bakar' }]
 test('reads numbers and leaves unreadable ones blank', () => {
   const { rows, skipped } = parseReport('Halo\nAyam Pop: masak 10, laku ??, sisa 2', menus)
@@ -16,6 +16,13 @@ test('validation', () => {
   assert.equal(validateRows([ok])[0], null)
   assert.ok(validateRows([{ ...ok, sold: 9 }])[0])
   assert.ok(validateRows([ok, ok])[1])
+})
+test('draft validation rejects negative values, leftover above cooked, and invalid times', () => {
+  const valid = { menu_id: 'a', dimasak: 10, sisa: 2, jam_habis: '11:30' }
+  assert.equal(validateDraftItems([valid])[0], null)
+  assert.match(validateDraftItems([{ ...valid, dimasak: -1 }])[0], /bilangan bulat/)
+  assert.match(validateDraftItems([{ ...valid, sisa: 11 }])[0], /lebih besar/)
+  assert.match(validateDraftItems([{ ...valid, jam_habis: '25:60' }])[0], /format waktu/)
 })
 test('totals and recommendation', () => {
   assert.equal(summarize([{ cooked: 10, sold: 8, leftover: 2, price: 100, cost: 60 }]).waste, 120)

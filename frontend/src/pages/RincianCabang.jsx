@@ -34,6 +34,7 @@ export default function RincianCabang() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [details, setDetails] = useState([])
+  const [reloadKey, setReloadKey] = useState(0)
 
   const ownBranchId = session?.user?.role === 'kepala_cabang' ? String(session.user.cabang_id || '') : ''
   const requestedBranchId = searchParams.get('cabang')
@@ -52,7 +53,7 @@ export default function RincianCabang() {
     }).catch((err) => live && setError(err.response?.data?.message || err.response?.data?.error || 'Gagal memuat daftar cabang.'))
       .finally(() => live && setLoading(false))
     return () => { live = false }
-  }, [ownBranchId, requestedBranchId])
+  }, [ownBranchId, requestedBranchId, reloadKey])
 
   useEffect(() => {
     let live = true
@@ -62,12 +63,12 @@ export default function RincianCabang() {
     if (period === 'custom' && !applied) { setLoading(false); return }
     const range = period === 'custom' ? applied : periodRange(period)
     const ids = selected ? [selected] : branches.map((b) => b.id)
-    Promise.all(ids.map((id) => api.branchMonitoring(id, range.from, range.to).then((data) => ({ id, data })).catch(() => null)))
-      .then((rows) => live && setDetails(rows.filter(Boolean)))
+    Promise.all(ids.map((id) => api.branchMonitoring(id, range.from, range.to).then((data) => ({ id, data }))))
+      .then((rows) => live && setDetails(rows))
       .catch((err) => live && setError(err.response?.data?.message || 'Gagal memuat rincian cabang.'))
       .finally(() => live && setLoading(false))
     return () => { live = false }
-  }, [branches, selected, period, applied])
+  }, [branches, selected, period, applied, reloadKey])
 
   function applyRange() {
     if (!draft.from || !draft.to) return setRangeError('Isi tanggal mulai dan tanggal akhir.')
@@ -118,7 +119,7 @@ export default function RincianCabang() {
 
     {loading ? <BranchDetailSkeleton />
       : period === 'custom' && !applied ? <EmptyState title="Pilih rentang tanggal" text="Tentukan tanggal mulai dan tanggal akhir, lalu tekan Terapkan." />
-      : error ? <ErrorState message={error} onRetry={() => setPeriod((p) => p)} />
+      : error ? <ErrorState message={error} onRetry={() => setReloadKey((value) => value + 1)} />
       : !branches.length ? <EmptyState title="Tidak ada cabang" text="Cabang aktif belum tersedia." />
       : <>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

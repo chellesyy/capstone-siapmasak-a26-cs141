@@ -1,8 +1,8 @@
 /** Gambar cabang nonaktif: bangunan kosong monokrom. Ganti file ini dengan foto sendiri bila ada. */
 export const INACTIVE_BRANCH_IMAGE = '/images/branch-inactive.svg'
 
-const apiBase = import.meta.env.VITE_API_URL || '/api'
-const origin = /^https?:\/\//.test(apiBase) ? new URL(apiBase).origin : ''
+const backendUrl = import.meta.env.VITE_API_URL || ''
+const origin = /^https?:\/\//.test(backendUrl) ? new URL(backendUrl).origin : ''
 
 /** URL gambar unggahan dari backend (path relatif) menjadi URL yang bisa dimuat browser. */
 export const assetUrl = (p) => (!p ? null : /^(https?:|blob:|data:)/.test(p) ? p : origin + p)
