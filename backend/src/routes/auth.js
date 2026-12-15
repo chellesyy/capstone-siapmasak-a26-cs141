@@ -5,6 +5,11 @@ const jwt = require('jsonwebtoken');
 const db = require('../db');
 const { pemilik, authenticated } = require('../middleware/auth');
 
+const accountSchema = db.synthetic ? 'public.' : '';
+const selectAccount = `SELECT u.*, COALESCE(to_jsonb(c)->>'nama', to_jsonb(c)->>'name') AS nama_cabang
+  FROM ${accountSchema}pengguna u LEFT JOIN ${accountSchema}cabang c
+  ON c.id::text = COALESCE(NULLIF(to_jsonb(u)->>'cabang_id', ''), NULLIF(to_jsonb(u)->>'branch_id', ''))`;
+
 function session(user) {
   const name = user.nama || user.name || 'Pemilik';
   const profile = {
@@ -33,10 +38,9 @@ router.post('/login', async (req, res, next) => {
 
   try {
     const { rows } = await db.query(
-      `SELECT u.*, COALESCE(to_jsonb(c)->>'nama', to_jsonb(c)->>'name') AS nama_cabang
-       FROM pengguna u
-       LEFT JOIN cabang c ON c.id = NULLIF(COALESCE(to_jsonb(u)->>'cabang_id', to_jsonb(u)->>'branch_id'), '')::integer
-       WHERE LOWER(u.email) = LOWER($1) OR LOWER(COALESCE(to_jsonb(u)->>'username', '')) = LOWER($1)`,
+      selectAccount +
+      " WHERE LOWER(u.email) = LOWER($1) OR LOWER(COALESCE(to_jsonb(u)->>'username', '')) = LOWER($1)" +
+      " ORDER BY (LOWER(u.email) = LOWER($1)) DESC, u.id LIMIT 1",
       [value.email]
     );
     const user = rows[0];
@@ -51,21 +55,20 @@ router.post('/login', async (req, res, next) => {
 
 router.get('/me', authenticated, async (req, res, next) => {
   try {
-    const { rows } = await db.query(
-      `SELECT u.id, u.nama, u.email, u.role, u.cabang_id, u.aktif, u.dibuat_pada,
-              c.nama AS nama_cabang
-       FROM pengguna u LEFT JOIN cabang c ON c.id = u.cabang_id
-       WHERE u.id = $1`,
-      [req.user.id]
-    );
-    if (!rows[0] || !rows[0].aktif) return reject(res, 401, 'Akun tidak aktif.');
-    res.json(rows[0]);
+    const { rows: [user] } = await db.query(selectAccount + ' WHERE u.id = $1', [req.user.id]);
+    if (!user || user.aktif === false) return reject(res, 401, 'Akun tidak aktif.');
+    res.json({
+      id: user.id, nama: user.nama || user.name || 'Pemilik', email: user.email,
+      role: user.role || 'pemilik', cabang_id: user.cabang_id || null, nama_cabang: user.nama_cabang || null,
+      aktif: user.aktif !== false, dibuat_pada: user.dibuat_pada ?? null,
+    });
   } catch (e) {
     next(e);
   }
 });
 
 router.put('/profile', authenticated, async (req, res, next) => {
+  if (db.synthetic) return reject(res, 403, 'Ubah profil dari aplikasi operasional.');
   const skema = Joi.object({
     nama: Joi.string().trim().min(2).max(100).optional(),
     email: Joi.string().email().trim().optional(),
@@ -97,6 +100,7 @@ const changeEmail = Joi.object({
   password: Joi.string().required(),
 });
 router.put('/email', pemilik, async (req, res, next) => {
+  if (db.synthetic) return reject(res, 403, 'Ubah email dari aplikasi operasional.');
   const { value, error } = changeEmail.validate(req.body);
   if (error) return reject(res, 400, error.message);
   try {
@@ -125,6 +129,7 @@ const changePassword = Joi.object({
   confirm: Joi.string().valid(Joi.ref('newPassword')).required(),
 });
 router.put('/password', authenticated, async (req, res, next) => {
+  if (db.synthetic) return reject(res, 403, 'Ubah kata sandi dari aplikasi operasional.');
   const { value, error } = changePassword.validate(req.body);
   if (error) return reject(res, 400, 'Pastikan kata sandi baru minimal 8 karakter, maksimal 72 byte, dan konfirmasinya sama.');
   try {

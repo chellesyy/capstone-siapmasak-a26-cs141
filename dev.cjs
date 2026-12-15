@@ -10,9 +10,11 @@ const python = ['.venv-api', '.venv']
   .map((folder) => join(mlDirectory, folder, ...pythonPath))
   .find(existsSync);
 
-const apiPort = process.env.SIAPMASAK_API_PORT || '3000';
-const mlPort = process.env.SIAPMASAK_ML_PORT || '8000';
-const webPort = process.env.SIAPMASAK_WEB_PORT || '5173';
+const demo = process.argv.includes('--demo');
+const dataset = demo ? 'synthetic' : 'operational';
+const apiPort = process.env.SIAPMASAK_API_PORT || (demo ? '13000' : '3000');
+const mlPort = process.env.SIAPMASAK_ML_PORT || (demo ? '18000' : '8000');
+const webPort = process.env.SIAPMASAK_WEB_PORT || (demo ? '15173' : '5173');
 const apiURL = 'http://127.0.0.1:' + apiPort;
 const mlURL = 'http://127.0.0.1:' + mlPort;
 const webURL = 'http://127.0.0.1:' + webPort;
@@ -23,11 +25,11 @@ const services = [
     directory: 'backend',
     executable: process.execPath,
     args: ['src/server.js'],
-    env: { PORT: apiPort, ML_API_URL: mlURL },
+    env: { PORT: apiPort, ML_API_URL: mlURL, SIAPMASAK_DATASET: dataset },
     url: apiURL,
     isReady: async (response) => {
       const result = await response.json();
-      return result.status === 'ok' && result.service === 'SiapMasak API v1';
+      return result.status === 'ok' && result.service === 'SiapMasak API v1' && result.dataset === dataset;
     },
     dependency: 'backend/node_modules/express/package.json',
     setup: 'npm install --prefix backend',

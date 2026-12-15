@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .inti import FITUR, KUANTIL, muat_data, tambah_fitur
+from .inti import FITUR, KUANTIL, muat_data, perkiraan_permintaan, tambah_fitur
 
 MAKS_HARI_KE_DEPAN = 14
 
@@ -20,15 +20,31 @@ class Peramal:
 
         self.meta = json.loads((folder_model / "meta.json").read_text(encoding="utf-8"))
         self.model = {q: lgb.Booster(model_file=str(folder_model / f"lgbm_q{int(q * 100)}.txt")) for q in KUANTIL}
-        self.riwayat, self.menu = muat_data(folder_seed)
+        self.folder_seed = folder_seed
+        self.riwayat = None
 
     def _tebak(self, baris: pd.DataFrame) -> pd.DataFrame:
         hasil = pd.DataFrame({q: self.model[q].predict(baris[FITUR]) for q in KUANTIL}, index=baris.index)
         return hasil.clip(lower=0).cummax(axis=1)  # kuantil tidak boleh saling silang
 
-    def rencana(self, cabang_id: int, tanggal: str, mode: str = "hemat") -> dict:
+    def rencana(self, cabang_id: int, tanggal: str, mode: str = "hemat", riwayat: list[dict] | None = None) -> dict:
         target = pd.Timestamp(tanggal)
-        hist = self.riwayat[(self.riwayat["cabang_id"] == cabang_id) & (self.riwayat["tanggal"] < target)]
+        if riwayat is None:
+            if self.riwayat is None:
+                self.riwayat, _ = muat_data(self.folder_seed)
+            data = self.riwayat
+        else:
+            data = pd.DataFrame(riwayat, columns=["tanggal", "menu_id", "terjual", "jam_habis"])
+            data["tanggal"] = pd.to_datetime(data["tanggal"])
+            data["cabang_id"] = cabang_id
+            data["habis"] = data["jam_habis"].notna()
+            data["permintaan_est"] = perkiraan_permintaan(data)
+            data = data.drop_duplicates(["tanggal", "menu_id"], keep="last")
+        hist = data[(data["cabang_id"] == cabang_id) & (data["tanggal"] < target) &
+                    data["menu_id"].isin(self.meta["daftar_menu"])]
+        jumlah_hari = hist.groupby("menu_id")["tanggal"].transform("nunique")
+        tanggal_terakhir = hist.groupby("menu_id")["tanggal"].transform("max")
+        hist = hist[(jumlah_hari >= 28) & ((target - tanggal_terakhir).dt.days <= MAKS_HARI_KE_DEPAN)]
         if hist.empty:
             raise DataKurang(f"Belum ada laporan untuk cabang {cabang_id}")
         terakhir = hist["tanggal"].max()
@@ -57,4 +73,4 @@ class Peramal:
             rencana.append({"menu_id": b["menu_id"], "saran_masak": int(round(t[q])),
                             "batas_bawah": int(math.floor(t[0.2])), "batas_atas": int(math.ceil(t[0.9]))})
         return {"cabang_id": cabang_id, "tanggal": str(target.date()), "model": f"{self.meta['model']}_{mode}",
-                "rencana": rencana}
+                "sumber_riwayat": "csv" if riwayat is None else "permintaan", "rencana": rencana}

@@ -4,6 +4,7 @@ const { pemilik } = require('../middleware/auth');
 const store = require('../services/webStore');
 const stats = require('../services/webStats');
 const ml = require('../services/mlClient');
+const cookingPlan = require('../services/webPlan');
 
 const router = express.Router();
 router.use(pemilik);
@@ -93,7 +94,12 @@ for (const resource of ['branches', 'menus']) {
   }));
 }
 
-router.get('/branches', handle(async (_req, res) => res.json(await store.branches())));
+router.get('/branches', handle(async (req, res) => {
+  if (req.user.role === 'kepala_cabang') {
+    return res.json(req.user.cabang_id ? await store.branches(String(req.user.cabang_id)) : []);
+  }
+  res.json(await store.branches());
+}));
 router.post('/branches', handle(async (req, res) => {
   const value = validate(branchInput.fork(['name', 'code'], (field) => field.required()), req.body);
   res.status(201).json(await store.saveBranch(null, { address: '', manager: '', closing: '21:00', active: true, ...value }));
@@ -106,6 +112,9 @@ router.put('/branches/:id', handle(async (req, res) => {
   res.json(updated);
 }));
 router.get('/branches/:id/monitoring', handle(async (req, res) => {
+  if (req.user.role === 'kepala_cabang' && String(req.user.cabang_id ?? '') !== req.params.id) {
+    fail(403, 'Tidak dapat mengakses rincian cabang lain.');
+  }
   const { from = stats.today(), to = from } = validate(rangeQuery, req.query);
   if (from > to || to > stats.today() || Date.parse(to) - Date.parse(from) >= 366 * 86400000) {
     fail(400, 'Pilih rentang sampai hari ini, maksimal 366 hari.');
@@ -151,9 +160,7 @@ router.get('/analytics', handle(async (req, res) => {
 }));
 router.get('/recommendations', handle(async (req, res) => {
   const { branchId, date: target } = validate(Joi.object(reportKey), req.query);
-  await requireBranch(branchId);
-  const [menus, reports] = await Promise.all([store.menus(), store.reports('1900-01-01', stats.addDays(target, -1), branchId)]);
-  res.json(stats.recommendations(menus, reports));
+  res.json((await cookingPlan(branchId, target)).items);
 }));
 
 router.get('/reports', handle(async (req, res) => {

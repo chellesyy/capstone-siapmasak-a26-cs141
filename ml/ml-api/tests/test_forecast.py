@@ -86,5 +86,19 @@ def test_api_forecast(folder_data, monkeypatch):
     klien = TestClient(app)
     r = klien.post("/v1/forecast", json={"cabang_id": 1, "tanggal": "2026-11-30"})
     assert r.status_code == 200, r.text
+    assert r.json()["sumber_riwayat"] == "csv"
     assert set(r.json()["rencana"][0]) == {"menu_id", "saran_masak", "batas_bawah", "batas_atas"}
     assert klien.post("/v1/forecast", json={"cabang_id": 1, "tanggal": "2027-05-01"}).status_code == 422
+
+    input_laporan = {"cabang_id": 1, "tanggal": "2026-12-01", "riwayat": []}
+    assert klien.post("/v1/forecast", json=input_laporan).status_code == 422
+
+    input_laporan["riwayat"] = [
+        {"tanggal": hari.date().isoformat(), "menu_id": "rendang", "terjual": 23}
+        for hari in pd.date_range(end="2026-11-30", periods=28)
+    ]
+    input_laporan["riwayat"].append({"tanggal": "2026-11-30", "menu_id": "menu_baru", "terjual": 12})
+    hasil = klien.post("/v1/forecast", json=input_laporan)
+    assert hasil.status_code == 200, hasil.text
+    assert hasil.json()["sumber_riwayat"] == "permintaan"
+    assert [r["menu_id"] for r in hasil.json()["rencana"]] == ["rendang"]

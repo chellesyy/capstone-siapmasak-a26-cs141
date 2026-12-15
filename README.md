@@ -18,6 +18,19 @@ Website memakai REST API `/api/v1` melalui proxy Vite dan membaca laporan operas
 
 Untuk database lama, jalankan `backend/db/migration-roles-accounts-email.sql` sekali melalui SQL editor Supabase sebelum memakai pengelolaan akun dan notifikasi. Migrasi ini mempertahankan password akun yang sudah ada. Database baru dapat dibuat dari `backend/db/schema.sql`, lalu diisi dengan `backend/db/seed.sql`.
 
+## Demo Rencana Masak dan Grafik
+
+Jalankan dari root proyek setelah mengatur `backend/.env` dan menyiapkan dependensi. Tempatkan artefak LightGBM dari tim DS di `ml/ml-api/forecast/model`. Jika perlu membuat artefak baru, jalankan `python -m forecast.latih --tanpa-ets` dari folder `ml/ml-api` di virtual environment proyek. Daftar dependensi DS ada di `ml/requirements-ds.txt`.
+
+```powershell
+npm run seed:demo
+npm run dev:demo
+```
+
+Buka `http://127.0.0.1:15173` dan masuk dengan akun pemilik. Impor membaca empat CSV versi tim DS di `ml/data/seed` dan menyimpan hasilnya di skema PostgreSQL `siapmasak_demo`. Tanggal laporan digeser per minggu agar hari dalam pekan tetap sama dan data demo terlihat pada periode saat ini. Menjalankan impor ulang melewati laporan demo yang sudah ada untuk cabang dan tanggal yang sama.
+
+Halaman Rencana Masak memakai LightGBM dengan riwayat dari database yang sedang digunakan. Menu yang tidak dapat diprediksi memakai rata-rata dari maksimal tujuh laporan terakhir jika tersedia. `npm run dev` membuka aplikasi operasional di port 5173.
+
 ## OCR foto laporan
 
 Isi `GEMINI_API_KEY` di `ml/ml-api/.env`, lalu jalankan ulang ML API. Endpoint `POST /v1/parse-foto` menyalin tulisan pada foto dengan Gemini dan memproses hasilnya dengan pembaca laporan SiapMasak. Endpoint dapat dicoba dari Swagger dengan foto contoh. Unggahan foto laporan dari frontend perlu disambungkan oleh tim frontend/backend.
