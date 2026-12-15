@@ -96,13 +96,14 @@ function Report({ d, branch }) {
   </>)
 }
 
-export default function CabangDetail() {
-  const { id } = useParams()
+export default function CabangDetail({ idOverride, hideBack = false, hideFilters = false, rangeOverride = null, hideActions = false }) {
+  const params = useParams()
+  const id = idOverride || params.id
   const [period, setPeriod] = useState('today')
   const [draft, setDraft] = useState({ from: addDays(isoDate(), -6), to: isoDate() })
   const [applied, setApplied] = useState(null), [rangeError, setRangeError] = useState('')
-  const waiting = period === 'custom' && !applied
-  const { from, to } = period === 'custom' ? applied ?? draft : rangeFor(period)
+  const waiting = !rangeOverride && period === 'custom' && !applied
+  const { from, to } = rangeOverride || (period === 'custom' ? applied ?? draft : rangeFor(period))
   const branches = useApi(() => api.list('branches'), [])
   const branch = branches.data?.find((b) => b.id === id)
   const state = useApi(() => (waiting ? new Promise(() => {}) : api.branchMonitoring(id, from, to)), [id, from, to, waiting])
@@ -116,7 +117,7 @@ export default function CabangDetail() {
     setRangeError(''); setApplied({ ...draft })
   }
 
-  const back = <Link to="/" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-emerald"><ArrowLeft size={17} />Pantauan cabang</Link>
+  const back = hideBack ? null : <Link to="/rincian-cabang" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-emerald"><ArrowLeft size={17} />Pantauan cabang</Link>
   if (branches.error) return <>{back}<ErrorState message={branches.error} onRetry={branches.reload} /></>
   if (branches.data && !branch) return <>{back}<EmptyState title="Cabang tidak ditemukan" text="Cabang ini mungkin sudah tidak ada." className="mt-2"><Button asChild><Link to="/">Kembali ke Beranda</Link></Button></EmptyState></>
 
@@ -127,10 +128,10 @@ export default function CabangDetail() {
         <div className="flex flex-wrap items-center gap-3"><h1 className="text-title">{branch.name}</h1><Badge tone={branch.active ? 'good' : 'off'}>{branch.active ? 'Aktif' : 'Nonaktif'}</Badge></div>
         <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-soft">{[[MapPin, branch.address], [UserRound, branch.manager], [Clock, `Tutup ${branch.closing.replace(':', '.')}`]].map(([Icon, t], n) => <li key={n} className="flex items-center gap-1.5"><Icon size={15} className="text-emerald" aria-hidden="true" />{t}</li>)}</ul>
       </div> : <div role="status" aria-busy="true" aria-label="Memuat"><Sk className="h-9 w-64 max-w-full rounded-full" /><Sk className="mt-3 h-4 w-80 max-w-full rounded-full" /></div>}
-      {branch?.active && <div className="flex flex-wrap gap-2"><Button variant="soft" asChild><Link to={`/rencana?cabang=${branch.id}`}><ChefHat size={17} />Rencana masak</Link></Button><Button asChild><Link to={`/tempel?cabang=${branch.id}`}><ClipboardPaste size={17} />Tempel laporan</Link></Button></div>}
+      {!hideActions && branch?.active && <div className="flex flex-wrap gap-2"><Button variant="soft" asChild><Link to={`/rencana?cabang=${branch.id}`}><ChefHat size={17} />Rencana masak</Link></Button><Button asChild><Link to={`/tempel?cabang=${branch.id}`}><ClipboardPaste size={17} />Tempel laporan</Link></Button></div>}
     </header>
 
-    <div className="mb-5 grid gap-3">
+    {!hideFilters && <div className="mb-5 grid gap-3">
       <Segmented label="Periode laporan" value={period} onChange={(p) => { setPeriod(p); setRangeError('') }} options={PERIODS} />
       {period === 'custom' && <div className="card grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <label><span className="label">Dari tanggal</span><input type="date" className="field" max={isoDate()} value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></label>
@@ -139,7 +140,7 @@ export default function CabangDetail() {
         {rangeError && <p role="alert" className="text-sm font-bold text-coral sm:col-span-3">{rangeError}</p>}
       </div>}
       {!waiting && <p className="text-xs font-semibold text-soft">Periode: {from === to ? dateLabel(from) : `${shortDate(from)} – ${shortDate(to)}`}</p>}
-    </div>
+    </div>}
 
     {waiting ? <EmptyState title="Pilih rentang tanggal" text="Tentukan tanggal mulai dan akhir, lalu tekan Terapkan." />
       : <Loadable state={state} skeleton={<BranchDetailSkeleton />}>{(d) => <Report key={`${from}${to}`} d={d} branch={branch} />}</Loadable>}

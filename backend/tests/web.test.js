@@ -35,10 +35,20 @@ beforeEach(() => {
 });
 
 test('login memakai akun database dan mengembalikan profil yang dipakai frontend', async () => {
-  db.query.mockResolvedValueOnce({ rows: [{ id: 98, name: 'Pemilik', email: 'uji@example.com',
+  db.query.mockResolvedValueOnce({ rows: [{ id: 98, name: 'Pemilik', aktif: true, email: 'uji@example.com',
     password_hash: await bcrypt.hash('password-uji', 4) }] });
   const result = await request(app).post('/api/v1/auth/login').send({ email: 'UJI@example.com', password: 'password-uji' }).expect(200);
   expect(result.body).toEqual(expect.objectContaining({ user: expect.objectContaining({ email: 'uji@example.com' }), token: expect.any(String) }));
+});
+
+test('login menolak akun yang dinonaktifkan', async () => {
+  db.query.mockResolvedValueOnce({ rows: [{
+    id: 98, name: 'Pemilik', email: 'uji@example.com', aktif: false,
+    password_hash: await bcrypt.hash('password-uji', 4),
+  }] });
+  await request(app).post('/api/v1/auth/login')
+    .send({ email: 'uji@example.com', password: 'password-uji' })
+    .expect(401);
 });
 
 test('Grafik punya range yang lengkap tanpa mengarang penjualan atau omzet', async () => {

@@ -12,13 +12,15 @@ import { checkImage } from '../lib/assets'
 let db
 const KEY = 'sm.mockdb'
 const seed = () => ({
-  account: { email: user.email, name: user.name, role: user.role, pass: null },
+  account: { email: user.email, name: user.name, role: 'pemilik', pass: null },
+  accounts: [],
   menus: structuredClone(menuSeed),
   branches: structuredClone(branchSeed),
   reports: reportSeed.map(({ daysAgo, ...r }) => ({ ...r, date: addDays(isoDate(), -daysAgo) })),
 })
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? seed() } catch { return seed() } }
 db = load()
+const saveDb = () => { try { localStorage.setItem(KEY, JSON.stringify(db)) } catch {} }
 
 const digest = async (text) => {
   if (!globalThis.crypto?.subtle) return btoa(encodeURIComponent(text))
@@ -126,6 +128,35 @@ const routes = [
     if (!(await passwordOk(body.oldPassword))) fail(config, 400, 'Kata sandi saat ini salah.')
     db.account.pass = await digest(body.newPassword)
     return { message: 'Kata sandi diperbarui.' }
+  }],
+  ['get', /^\/auth\/me$/, () => ({ id: 1, nama: db.account.name, name: db.account.name, email: db.account.email, role: db.account.role, aktif: true })],
+  ['put', /^\/auth\/profile$/, async ({ body, config }) => {
+    if (!(await passwordOk(body.current_password))) fail(config, 401, 'Kata sandi saat ini salah')
+    db.account.name = body.nama || db.account.name
+    db.account.email = body.email || db.account.email
+    saveDb()
+    return { user: publicUser() }
+  }],
+  ['get', /^\/akun$/, () => db.accounts],
+  ['post', /^\/akun$/, ({ body, config }) => {
+    if (db.accounts.some((a) => a.email.toLowerCase() === body.email.toLowerCase())) fail(config, 409, 'Email sudah digunakan')
+    const row = { id: `a-${Date.now()}`, nama: body.nama, email: body.email.toLowerCase(), cabang_id: body.cabang_id, aktif: true, role: 'kepala_cabang', nama_cabang: db.branches.find((b) => String(b.id) === String(body.cabang_id))?.name }
+    db.accounts.push(row); saveDb(); return row
+  }],
+  ['put', /^\/akun\/([^/]+)$/, ({ body, match, config }) => {
+    const i = db.accounts.findIndex((a) => a.id === match[1])
+    if (i < 0) fail(config, 404, 'Akun tidak ditemukan')
+    db.accounts[i] = { ...db.accounts[i], ...body, nama_cabang: body.cabang_id ? db.branches.find((b) => String(b.id) === String(body.cabang_id))?.name : db.accounts[i].nama_cabang }
+    saveDb(); return db.accounts[i]
+  }],
+  ['patch', /^\/akun\/([^/]+)\/status$/, ({ body, match, config }) => {
+    const i = db.accounts.findIndex((a) => a.id === match[1])
+    if (i < 0) fail(config, 404, 'Akun tidak ditemukan')
+    db.accounts[i].aktif = body.aktif; saveDb(); return db.accounts[i]
+  }],
+  ['post', /^\/akun\/([^/]+)\/reset-password$/, ({ match, config }) => {
+    if (!db.accounts.find((a) => a.id === match[1])) fail(config, 404, 'Akun tidak ditemukan')
+    return { message: 'Password berhasil direset' }
   }],
   ['post', /^\/menus\/([^/]+)\/image$/, async ({ body, match, config }) => {
     const m = menuById(match[1], config)

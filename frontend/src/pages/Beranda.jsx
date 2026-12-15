@@ -71,7 +71,7 @@ export default function Beranda() {
           {d.branches.map((b, i) => {
             const rate = b.cooked ? Math.round((b.sold / b.cooked) * 100) : 0
             return (
-              <Link key={b.id} to={`/cabang/${b.id}`} aria-label={`Lihat rincian ${b.name}`} className={cn('card card-hover flex flex-col text-left', surfaces[i % 4])}>
+              <Link key={b.id} to={`/rincian-cabang?cabang=${encodeURIComponent(b.id)}`} aria-label={`Lihat rincian ${b.name}`} className={cn('card card-hover flex flex-col text-left', surfaces[i % 4])}>
                 <div className="flex items-start justify-between gap-2"><h3 className="font-extrabold leading-snug">{b.name}</h3><Badge tone={b.reported ? 'good' : 'warn'}>{b.reported ? 'Sudah lapor' : 'Belum lapor'}</Badge></div>
                 {b.reported ? (<>
                   <div className="mt-4 flex items-end justify-between gap-2"><div className="min-w-0"><p className="text-xs text-soft">Omzet</p><p className="num text-lg font-extrabold tracking-tight">{rupiah(b.revenue)}</p></div><Spark values={b.trend} /></div>

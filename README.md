@@ -16,6 +16,8 @@ Perintah ini menyalakan website, backend, dan ML API di port 5173, 3000, dan 800
 
 Website memakai REST API `/api/v1` melalui proxy Vite dan membaca laporan operasional dari PostgreSQL. Jalankan `npm --prefix backend run migrate:web` sekali pada database yang sudah disiapkan. Migrasi menambah metadata web tanpa menghapus laporan. Ringkasan web hanya memakai laporan yang bertanda `is_sintetis = false`; laporan sintetis dan laporan lama yang belum mempunyai penanda tetap tersimpan.
 
+Untuk database lama, jalankan `backend/db/migration-roles-accounts-email.sql` sekali melalui SQL editor Supabase sebelum memakai pengelolaan akun dan notifikasi. Database baru dapat dibuat dari `backend/db/schema.sql`, lalu diisi dengan `backend/db/seed.sql`.
+
 ## OCR foto laporan
 
 Isi `GEMINI_API_KEY` di `ml/ml-api/.env`, lalu jalankan ulang ML API. Endpoint `POST /v1/parse-foto` menyalin tulisan pada foto dengan Gemini dan memproses hasilnya dengan pembaca laporan SiapMasak. Endpoint dapat dicoba dari Swagger dengan foto contoh. Unggahan foto laporan dari frontend perlu disambungkan oleh tim frontend/backend.
