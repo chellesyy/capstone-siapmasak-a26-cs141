@@ -26,8 +26,7 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
 UPDATE pengguna
-SET nama = 'Pemilik Usaha', role = 'pemilik', aktif = TRUE,
-    password_hash = '$2b$10$HxXALhsQ4m5RVs1uRauaT.Nq0eXLyCkKMgOSkQBGc/f5pQV3c0CQ2'
+SET nama = 'Pemilik Usaha', role = 'pemilik', aktif = TRUE
 WHERE email = 'pemilik@siapmasak.id';
 
 ALTER TABLE cabang ADD COLUMN IF NOT EXISTS aktif BOOLEAN;
