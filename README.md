@@ -4,6 +4,22 @@ Sistem pencatatan laporan harian cabang, analisis *food waste* (rupiah terbuang)
 ## Struktur Repository
 - `backend/` — REST API v1 (Node.js, Express, PostgreSQL, Jest)
 
+## Jalankan layanan lokal dari root proyek
+
+Siapkan dependensi `frontend/`, `backend/`, dan virtual environment di `ml/ml-api/` satu kali. Pasang dependensi Python dari `ml/ml-api/requirements.txt` dan atur file `.env` lokal masing-masing layanan. Kemudian jalankan:
+
+```powershell
+npm run dev
+```
+
+Perintah ini menyalakan website, backend, dan ML API di port 5173, 3000, dan 8000. Buka `http://127.0.0.1:5173` untuk website dan `http://127.0.0.1:8000/docs` untuk Swagger ML API. Tekan `Ctrl+C` untuk menghentikan layanan yang dimulai oleh perintah tersebut.
+
+Website memakai REST API `/api/v1` melalui proxy Vite dan membaca laporan operasional dari PostgreSQL. Jalankan `npm --prefix backend run migrate:web` sekali pada database yang sudah disiapkan. Migrasi menambah metadata web tanpa menghapus laporan. Ringkasan web hanya memakai laporan yang bertanda `is_sintetis = false`; laporan sintetis dan laporan lama yang belum mempunyai penanda tetap tersimpan.
+
+## OCR foto laporan
+
+Isi `GEMINI_API_KEY` di `ml/ml-api/.env`, lalu jalankan ulang ML API. Endpoint `POST /v1/parse-foto` menyalin tulisan pada foto dengan Gemini dan memproses hasilnya dengan pembaca laporan SiapMasak. Endpoint dapat dicoba dari Swagger dengan foto contoh. Unggahan foto laporan dari frontend perlu disambungkan oleh tim frontend/backend.
+
 ## Cara Menjalankan Backend Lokal
 1. Masuk ke folder backend:
    `cd backend`
@@ -17,11 +33,9 @@ Sistem pencatatan laporan harian cabang, analisis *food waste* (rupiah terbuang)
 5. Jalankan unit test:
    `npm test`
 
-## Kredensial & Akses Demo API
+## Akses API
 - **Base URL:** `http://localhost:3000/api/v1`
-- **Login Pemilik (`POST /auth/login`):**
-  - Email: `pemilik@siapmasak.id`
-  - Password: `demo123`
+- **Login pemilik (`POST /auth/login`):** gunakan akun pemilik yang sudah terdaftar di database.
 - **Header Bot WhatsApp:** `x-bot-key: kunci_bot_wa_siapmasak_2026`
 
 ## Daftar Endpoint Utama

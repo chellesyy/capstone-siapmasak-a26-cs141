@@ -3,7 +3,7 @@ import { mockAdapter } from './mockAdapter'
 
 export const useMock = import.meta.env.VITE_USE_MOCK === 'true'
 export const client = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: import.meta.env.VITE_API_URL || '/api/v1',
   timeout: 15000,
   ...(useMock && { adapter: mockAdapter }),
 })
@@ -30,7 +30,9 @@ function normalizeSession(session) {
 export const sessionStore = {
   get() {
     try {
-      const session = normalizeSession(JSON.parse(localStorage.getItem('sm.session')) ?? memory)
+      const current = JSON.parse(localStorage.getItem('sm.session')) ?? memory
+      if (current?.token === 'mock-token' && !useMock) { this.set(null); return null }
+      const session = normalizeSession(current)
       memory = session
       if (session) localStorage.setItem('sm.session', JSON.stringify(session))
       return session

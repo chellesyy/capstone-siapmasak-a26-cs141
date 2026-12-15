@@ -1,6 +1,7 @@
 /** Every network call in the app goes through this file. */
 import { client } from './client'
 const data = (p) => p.then((r) => r.data)
+const sendImage = (url, file) => data(client.post(url, file, { headers: { 'Content-Type': file.type }, timeout: 60000 }))
 export const api = {
   login: (body) => data(client.post('/auth/login', body)),
   dashboard: (date) => data(client.get('/dashboard', { params: { date } })),
@@ -8,7 +9,8 @@ export const api = {
   recommendations: (branchId, date) => data(client.get('/recommendations', { params: { branchId, date } })),
   reportExists: (branchId, date) => data(client.get('/reports', { params: { branchId, date } })),
   saveReport: (body) => data(client.post('/reports', body)),
-  uploadMenuImage: (id, file) => { const f = new FormData(); f.append('image', file); return data(client.post(`/menus/${id}/image`, f, { timeout: 60000 })) },
+  parseReport: (body) => data(client.post('/reports/parse', body, { timeout: 65000 })),
+  uploadMenuImage: (id, file) => sendImage(`/menus/${id}/image`, file),
   removeMenuImage: (id) => data(client.delete(`/menus/${id}/image`)),
   changeEmail: (body) => data(client.put('/auth/email', body)),
   changePassword: (body) => data(client.put('/auth/password', body)),
@@ -22,7 +24,7 @@ export const api = {
   list: (resource) => data(client.get(`/${resource}`)),
   remove: (resource, id) => data(client.delete(`/${resource}/${id}`)),
   branchMonitoring: (id, from, to) => data(client.get(`/branches/${id}/monitoring`, { params: { from, to } })),
-  uploadBranchImage: (id, file) => { const f = new FormData(); f.append('image', file); return data(client.post(`/branches/${id}/image`, f, { timeout: 60000 })) },
+  uploadBranchImage: (id, file) => sendImage(`/branches/${id}/image`, file),
   removeBranchImage: (id) => data(client.delete(`/branches/${id}/image`)),
   save: (resource, { id, ...body }) => data(id ? client.put(`/${resource}/${id}`, body) : client.post(`/${resource}`, body)),
 }

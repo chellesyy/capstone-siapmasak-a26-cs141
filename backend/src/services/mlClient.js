@@ -1,15 +1,15 @@
 const axios = require('axios');
-const mock = (nama) => require(`../mocks/${nama}.json`);
-
-const panggil = async (jalur, body, nama) => {
-  if (process.env.MOCK_ML === 'true') {
-    return { ...mock(nama), ...('tanggal' in body ? { tanggal: body.tanggal } : {}) };
+async function panggil(jalur, body) {
+  const base = (process.env.ML_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+  try {
+    const { data } = await axios.post(`${base}/v1/${jalur}`, body, { timeout: 60000 });
+    return data;
+  } catch {
+    throw Object.assign(new Error('Layanan model tidak dapat memproses permintaan. Coba lagi setelah ML API siap.'), { status: 502 });
   }
-  const { data } = await axios.post(`${process.env.ML_API_URL}/v1/${jalur}`, body, { timeout: 20000 });
-  return data;
-};
+}
 
-exports.parse = (b) => panggil('parse', b, 'parse');
-exports.intent = (b) => panggil('intent', b, 'intent');
-exports.tanya = (b) => panggil('tanya', b, 'tanya');
-exports.forecast = (b) => panggil('forecast', b, 'forecast');
+exports.parse = (body) => panggil('parse', body);
+exports.intent = (body) => panggil('intent', body);
+exports.tanya = (body) => panggil('tanya', body);
+exports.forecast = (body) => panggil('forecast', body);

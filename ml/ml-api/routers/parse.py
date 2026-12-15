@@ -107,8 +107,8 @@ def parse_foto(body: FotoIn):
         teks = foto_ke_teks(body.gambar_base64, body.mime)
     except OCRTidakTersedia as e:
         raise HTTPException(503, str(e)) from e
-    except Exception as e:  # gangguan jaringan / kuota Gemini
-        raise HTTPException(502, f"OCR gagal: {e}") from e
+    except Exception as e:
+        raise HTTPException(502, "Gemini tidak berhasil membaca foto. Coba lagi atau ketik laporan.") from e
     if not teks:
         raise HTTPException(422, "Tidak ada tulisan yang terbaca di foto")
     hasil = _baca(ParseIn(teks=teks, cabang_id=body.cabang_id, tanggal=body.tanggal))

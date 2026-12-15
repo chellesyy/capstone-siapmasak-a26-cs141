@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Info, Sparkles } from 'lucide-react'
 import { api } from '@/api'
-import { BranchChips, Loadable, PageHeader, useApi } from '@/components/common'
+import { BranchChips, EmptyState, ErrorState, Loadable, PageHeader, useApi } from '@/components/common'
 import Photo from '@/components/Photo'
 import { RencanaSkeleton } from '@/components/skeletons'
 import { categoryOf } from '@/lib/categories'
@@ -16,14 +16,17 @@ export default function Rencana() {
   const branches = useApi(() => api.list('branches'), [])
   const active = (branches.data ?? []).filter((b) => b.active)
   const id = active.some((b) => b.id === branch) ? branch : active[0]?.id
-  const state = useApi(() => (id && date ? api.recommendations(id, date) : new Promise(() => {})), [id, date])
+  const state = useApi(() => (id && date ? api.recommendations(id, date) : Promise.resolve([])), [id, date])
   return (<>
     <PageHeader title="Rencana Masak" text="Pilih cabang dan tanggal untuk melihat saran porsi tiap menu." />
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <BranchChips branches={active} value={id} onChange={setBranch} />
       <label className="w-full sm:w-52"><span className="label">Tanggal masak</span><input type="date" className="field" min={isoDate()} value={date} onChange={(e) => setDate(e.target.value || tomorrow)} /></label>
     </div>
-    <Loadable state={state} skeleton={<RencanaSkeleton />}>{(rows) => {
+    {branches.error ? <ErrorState message={branches.error} onRetry={branches.reload} />
+      : branches.loading ? <RencanaSkeleton />
+      : !active.length ? <EmptyState title="Belum ada cabang aktif" text="Tambahkan atau aktifkan cabang untuk melihat saran porsi." />
+      : <Loadable state={state} skeleton={<RencanaSkeleton />}>{(rows) => {
       const ok = rows.filter((r) => r.result)
       const total = ok.reduce((a, r) => a + r.result.portions, 0)
       return (<>
@@ -51,6 +54,6 @@ export default function Rencana() {
           })}
         </ul>
       </>)
-    }}</Loadable>
+    }}</Loadable>}
   </>)
 }

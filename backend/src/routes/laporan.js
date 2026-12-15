@@ -149,7 +149,7 @@ router.put('/:id', pemilikAtauBot, async (req, res, next) => {
 
 router.get('/', pemilik, async (req, res, next) => {
   try {
-    const kondisi = [], params = [];
+    const kondisi = ['l.is_sintetis IS FALSE'], params = [];
     if (req.user.role === 'kepala_cabang') {
       params.push(req.user.cabang_id);
       kondisi.push(`l.cabang_id = $${params.length}`);

@@ -3,6 +3,26 @@ const Joi = require('joi');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const db = require('../db');
+const { pemilik, authenticated } = require('../middleware/auth');
+
+function session(user) {
+  const profile = {
+    id: user.id,
+    nama: user.nama || user.name || 'Pemilik',
+    name: user.nama || user.name || 'Pemilik',
+    email: user.email,
+    role: user.role || 'pemilik',
+    cabang_id: user.cabang_id || null,
+    nama_cabang: user.nama_cabang || null,
+  };
+  return {
+    user: profile,
+    nama: profile.name,
+    token: jwt.sign(profile, process.env.JWT_SECRET, { expiresIn: '7d' }),
+  };
+}
+
+const reject = (res, status, message) => res.status(status).json({ error: message, message });
 
 const skemaLogin = Joi.object({
   email: Joi.string().required(),
@@ -11,7 +31,7 @@ const skemaLogin = Joi.object({
 
 router.post('/login', async (req, res, next) => {
   const { error, value } = skemaLogin.validate(req.body);
-  if (error) return res.status(400).json({ error: error.message });
+  if (error) return reject(res, 400, error.message);
 
   try {
     const { rows } = await db.query(
@@ -21,18 +41,16 @@ router.post('/login', async (req, res, next) => {
       [value.email]
     );
     const user = rows[0];
-    if (!user || !user.aktif || !(await bcrypt.compare(value.password, user.password_hash))) {
-      return res.status(401).json({ error: 'Email atau password salah' });
+    if (!user || user.aktif === false || !(await bcrypt.compare(value.password, user.password_hash))) {
+      return reject(res, 401, 'Email atau kata sandi salah.');
     }
-    const profile = { id: user.id, nama: user.nama, name: user.nama, email: user.email, role: user.role, cabang_id: user.cabang_id, nama_cabang: user.nama_cabang };
-    const token = jwt.sign(profile, process.env.JWT_SECRET, { expiresIn: '7d' });
-    res.json({ token, user: profile });
+    res.json(session(user));
   } catch (e) {
     next(e);
   }
 });
 
-router.get('/me', require('../middleware/auth').authenticated, async (req, res, next) => {
+router.get('/me', authenticated, async (req, res, next) => {
   try {
     const { rows } = await db.query(
       `SELECT u.id, u.nama, u.email, u.role, u.cabang_id, u.aktif, u.dibuat_pada,
@@ -41,24 +59,26 @@ router.get('/me', require('../middleware/auth').authenticated, async (req, res, 
        WHERE u.id = $1`,
       [req.user.id]
     );
-    if (!rows[0] || !rows[0].aktif) return res.status(401).json({ error: 'Akun tidak aktif' });
+    if (!rows[0] || !rows[0].aktif) return reject(res, 401, 'Akun tidak aktif.');
     res.json(rows[0]);
-  } catch (e) { next(e); }
+  } catch (e) {
+    next(e);
+  }
 });
 
-router.put('/profile', require('../middleware/auth').authenticated, async (req, res, next) => {
+router.put('/profile', authenticated, async (req, res, next) => {
   const skema = Joi.object({
     nama: Joi.string().trim().min(2).max(100).optional(),
     email: Joi.string().email().trim().optional(),
     current_password: Joi.string().min(4).required(),
   }).or('nama', 'email');
   const { error, value } = skema.validate(req.body);
-  if (error) return res.status(400).json({ error: error.message });
+  if (error) return reject(res, 400, error.message);
   try {
     const { rows } = await db.query('SELECT * FROM pengguna WHERE id = $1', [req.user.id]);
     const user = rows[0];
     if (!user || !(await bcrypt.compare(value.current_password, user.password_hash))) {
-      return res.status(401).json({ error: 'Kata sandi saat ini salah' });
+      return reject(res, 401, 'Kata sandi saat ini salah.');
     }
     const email = value.email ? value.email.toLowerCase() : user.email;
     const nama = value.nama || user.nama;
@@ -68,28 +88,61 @@ router.put('/profile', require('../middleware/auth').authenticated, async (req, 
     );
     res.json({ user: updated.rows[0] });
   } catch (e) {
-    if (e.code === '23505') return res.status(409).json({ error: 'Email sudah digunakan' });
+    if (e.code === '23505') return reject(res, 409, 'Email sudah digunakan.');
     next(e);
   }
 });
 
-router.put('/password', require('../middleware/auth').authenticated, async (req, res, next) => {
-  const skema = Joi.object({
-    oldPassword: Joi.string().min(4).required(),
-    newPassword: Joi.string().min(8).required(),
-    confirm: Joi.string().valid(Joi.ref('newPassword')).required(),
-  });
-  const { error, value } = skema.validate(req.body);
-  if (error) return res.status(400).json({ error: error.message });
+const changeEmail = Joi.object({
+  email: Joi.string().trim().lowercase().email().required(),
+  password: Joi.string().required(),
+});
+router.put('/email', pemilik, async (req, res, next) => {
+  const { value, error } = changeEmail.validate(req.body);
+  if (error) return reject(res, 400, error.message);
   try {
-    const { rows } = await db.query('SELECT password_hash FROM pengguna WHERE id = $1', [req.user.id]);
-    if (!rows[0] || !(await bcrypt.compare(value.oldPassword, rows[0].password_hash))) {
-      return res.status(401).json({ error: 'Kata sandi lama salah' });
+    const { rows: [user] } = await db.query('SELECT * FROM pengguna WHERE id = $1', [req.user.id]);
+    if (!user || !(await bcrypt.compare(value.password, user.password_hash))) {
+      return reject(res, 400, 'Kata sandi saat ini salah.');
     }
-    const hash = await bcrypt.hash(value.newPassword, 10);
-    await db.query('UPDATE pengguna SET password_hash = $1 WHERE id = $2', [hash, req.user.id]);
-    res.json({ message: 'Kata sandi berhasil diperbarui' });
-  } catch (e) { next(e); }
+    const { rows: [updated] } = await db.query(
+      'UPDATE pengguna SET email = $1 WHERE id = $2 AND password_hash = $3 AND NOT EXISTS ' +
+      '(SELECT 1 FROM pengguna WHERE LOWER(email) = $1 AND id <> $2) RETURNING *',
+      [value.email, user.id, user.password_hash]
+    );
+    if (!updated) return reject(res, 409, 'Email sudah dipakai atau akun berubah. Silakan coba lagi.');
+    res.json(session(updated));
+  } catch (err) {
+    if (err.code === '23505') return reject(res, 409, 'Email sudah dipakai.');
+    next(err);
+  }
+});
+
+const changePassword = Joi.object({
+  oldPassword: Joi.string().required(),
+  newPassword: Joi.string().min(8).custom((value, helpers) =>
+    Buffer.byteLength(value) <= 72 ? value : helpers.error('string.max', { limit: 72 })
+  ).required(),
+  confirm: Joi.string().valid(Joi.ref('newPassword')).required(),
+});
+router.put('/password', authenticated, async (req, res, next) => {
+  const { value, error } = changePassword.validate(req.body);
+  if (error) return reject(res, 400, 'Pastikan kata sandi baru minimal 8 karakter, maksimal 72 byte, dan konfirmasinya sama.');
+  try {
+    const { rows: [user] } = await db.query('SELECT password_hash FROM pengguna WHERE id = $1', [req.user.id]);
+    if (!user || !(await bcrypt.compare(value.oldPassword, user.password_hash))) {
+      return reject(res, 400, 'Kata sandi saat ini salah.');
+    }
+    const hash = await bcrypt.hash(value.newPassword, 12);
+    const result = await db.query(
+      'UPDATE pengguna SET password_hash = $1 WHERE id = $2 AND password_hash = $3',
+      [hash, req.user.id, user.password_hash]
+    );
+    if (!result.rowCount) return reject(res, 409, 'Kata sandi sudah berubah. Silakan masuk kembali.');
+    res.json({ message: 'Kata sandi diperbarui.' });
+  } catch (err) {
+    next(err);
+  }
 });
 
 module.exports = router;

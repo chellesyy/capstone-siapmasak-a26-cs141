@@ -18,6 +18,7 @@ app.use('/api/v1/laporan', require('./routes/laporan'));
 app.use('/api/v1/rekap', require('./routes/rekap'));
 app.use('/api/v1/rencana', require('./routes/rencana'));
 app.use('/api/v1/tanya', require('./routes/tanya'));
+app.use('/api/v1', require('./routes/web'));
 
 app.use(require('./middleware/error'));
 
