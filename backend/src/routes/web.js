@@ -4,6 +4,7 @@ const { pemilik } = require('../middleware/auth');
 const store = require('../services/webStore');
 const stats = require('../services/webStats');
 const ml = require('../services/mlClient');
+const cookingPlan = require('../services/webPlan');
 
 const router = express.Router();
 router.use(pemilik);
@@ -151,9 +152,7 @@ router.get('/analytics', handle(async (req, res) => {
 }));
 router.get('/recommendations', handle(async (req, res) => {
   const { branchId, date: target } = validate(Joi.object(reportKey), req.query);
-  await requireBranch(branchId);
-  const [menus, reports] = await Promise.all([store.menus(), store.reports('1900-01-01', stats.addDays(target, -1), branchId)]);
-  res.json(stats.recommendations(menus, reports));
+  res.json((await cookingPlan(branchId, target)).items);
 }));
 
 router.get('/reports', handle(async (req, res) => {

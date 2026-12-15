@@ -6,13 +6,13 @@ const SHAPES = {
     branchName: 'name', branchKey: 'branch_id', date: 'date', revenue: 'revenue',
     menuName: 'name', price: 'price', cost: 'cost', active: 'active',
     cooked: 'cooked', leftover: 'leftover', sold: 'i.sold', itemPrice: 'i.price', itemCost: 'i.cost',
-    final: '',
+    final: '', jamHabis: 'NULL::text',
   },
   baru: {
     branchName: 'nama', branchKey: 'cabang_id', date: 'tanggal', revenue: 'omzet',
     menuName: 'nama', price: 'harga_jual', cost: 'modal_per_porsi', active: 'aktif',
     cooked: 'dimasak', leftover: 'sisa', sold: 'GREATEST(i.dimasak - i.sisa, 0)',
-    itemPrice: 'm.harga_jual', itemCost: 'm.modal_per_porsi', final: "AND l.status = 'final'",
+    itemPrice: 'm.harga_jual', itemCost: 'm.modal_per_porsi', jamHabis: 'to_char(i.jam_habis, \'HH24:MI\')', final: "AND l.status = 'final'",
   },
 };
 
@@ -126,11 +126,11 @@ async function reports(from, to, branchId) {
     'SELECT l.id, l.' + s.branchKey + '::text AS branch_id, l.' + s.date + '::text AS date, l.' + s.revenue + ' AS revenue, ' +
     'i.menu_id, m.' + s.menuName + ' AS name, m.category, i.' + s.cooked + ' AS cooked, ' + s.sold +
     ' AS sold, i.' + s.leftover + ' AS leftover, ' + s.itemPrice + ' AS price, ' +
-    'CASE WHEN m.boleh_dijual_besok THEN 0 ELSE ' + s.itemCost + ' END AS cost ' +
+    'CASE WHEN m.boleh_dijual_besok THEN 0 ELSE ' + s.itemCost + ' END AS cost, ' + s.jamHabis + ' AS jam_habis ' +
     'FROM laporan l LEFT JOIN laporan_item i ON i.laporan_id = l.id LEFT JOIN menu m ON m.id = i.menu_id ' +
     'WHERE l.' + s.date + ' BETWEEN $1 AND $2 AND ($3::text IS NULL OR l.' + s.branchKey + '::text = $3) ' +
-    'AND l.is_sintetis IS FALSE ' + s.final + ' ORDER BY l.' + s.date + ', l.id, i.id',
-    [from, to, branchId ?? null]
+    'AND l.is_sintetis = $4 ' + s.final + ' ORDER BY l.' + s.date + ', l.id, i.id',
+    [from, to, branchId ?? null, db.synthetic === true]
   );
   const out = new Map();
   for (const row of rows) {
@@ -138,7 +138,7 @@ async function reports(from, to, branchId) {
     if (row.menu_id) out.get(row.id).items.push({
       menuId: row.menu_id, name: row.name, category: row.category,
       price: Number(row.price), cost: Number(row.cost), cooked: Number(row.cooked),
-      sold: Number(row.sold), leftover: Number(row.leftover), date: row.date,
+      sold: Number(row.sold), leftover: Number(row.leftover), date: row.date, jamHabis: row.jam_habis,
     });
   }
   return [...out.values()];
@@ -165,9 +165,9 @@ async function saveReport({ branchId, date, items, replace }, totals) {
         [branchId, date, totals.revenue, totals.waste, totals.cooked, totals.sold, totals.leftover, replace]
       )
       : await client.query(
-        "INSERT INTO laporan (cabang_id,tanggal,omzet,belanja,sumber,status,is_sintetis) VALUES ($1,$2,$3,0,'web','final',false) " +
-        "ON CONFLICT (cabang_id,tanggal) DO UPDATE SET omzet=$3,sumber='web',status='final',is_sintetis=false WHERE $4 RETURNING id",
-        [branchId, date, totals.revenue, replace]
+        "INSERT INTO laporan (cabang_id,tanggal,omzet,belanja,sumber,status,is_sintetis) VALUES ($1,$2,$3,0,'web','final',$5) " +
+        "ON CONFLICT (cabang_id,tanggal) DO UPDATE SET omzet=$3,sumber='web',status='final',is_sintetis=$5 WHERE $4 RETURNING id",
+        [branchId, date, totals.revenue, replace, db.synthetic === true]
       );
     if (!report) throw Object.assign(new Error('Laporan sudah ada. Periksa dan konfirmasi penggantian.'), { status: 409 });
     await client.query('DELETE FROM laporan_item WHERE laporan_id=$1', [report.id]);

@@ -6,7 +6,7 @@ export const api = {
   login: (body) => data(client.post('/auth/login', body)),
   dashboard: (date) => data(client.get('/dashboard', { params: { date } })),
   analytics: (days, branchId) => data(client.get('/analytics', { params: { days, branchId } })),
-  recommendations: (branchId, date) => data(client.get('/recommendations', { params: { branchId, date } })),
+  recommendations: (branchId, date) => data(client.get('/rencana', { params: { branchId, date } })).then((plan) => plan.items),
   reportExists: (branchId, date) => data(client.get('/reports', { params: { branchId, date } })),
   saveReport: (body) => data(client.post('/reports', body)),
   parseReport: (body) => data(client.post('/reports/parse', body, { timeout: 65000 })),

@@ -2,6 +2,8 @@
   "name": "siapmasak-workspace",
   "private": true,
   "scripts": {
-    "dev": "node dev.cjs"
+    "dev": "node dev.cjs",
+    "dev:demo": "node dev.cjs --demo",
+    "seed:demo": "node backend/scripts/import-csv.js"
   }
 }

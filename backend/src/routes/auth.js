@@ -22,7 +22,7 @@ router.post('/login', async (req, res, next) => {
   if (error) return reject(res, 400, error.message);
 
   try {
-    const { rows } = await db.query('SELECT * FROM pengguna WHERE LOWER(email) = $1', [value.email.toLowerCase()]);
+    const { rows } = await db.query('SELECT * FROM public.pengguna WHERE LOWER(email) = $1', [value.email.toLowerCase()]);
     const user = rows[0];
     if (!user || !(await bcrypt.compare(value.password, user.password_hash))) {
       return reject(res, 401, 'Email atau kata sandi salah.');
@@ -41,6 +41,7 @@ const changePassword = Joi.object({
 });
 
 router.put('/email', pemilik, async (req, res, next) => {
+  if (db.synthetic) return reject(res, 403, 'Ubah email dari aplikasi operasional.');
   const { value, error } = changeEmail.validate(req.body);
   if (error) return reject(res, 400, error.message);
   try {
@@ -60,6 +61,7 @@ router.put('/email', pemilik, async (req, res, next) => {
 });
 
 router.put('/password', pemilik, async (req, res, next) => {
+  if (db.synthetic) return reject(res, 403, 'Ubah kata sandi dari aplikasi operasional.');
   const { value, error } = changePassword.validate(req.body);
   if (error) return reject(res, 400, 'Pastikan kata sandi baru minimal 8 karakter, maksimal 72 byte, dan konfirmasinya sama.');
   try {

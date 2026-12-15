@@ -12,9 +12,17 @@ _AKAR_ML = Path(__file__).resolve().parents[1]
 _peramal = None
 
 
+class Observasi(BaseModel):
+    tanggal: dt.date
+    menu_id: str = Field(min_length=1, max_length=120)
+    terjual: int = Field(ge=0)
+    jam_habis: str | None = Field(default=None, pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
+
+
 class ForecastIn(BaseModel):
     cabang_id: int = Field(ge=1, examples=[2])
     tanggal: dt.date = Field(examples=["2026-11-30"])
+    riwayat: list[Observasi] | None = Field(default=None, max_length=50000)
     mode: Literal["hemat", "seimbang"] | None = Field(
         default=None, description="hemat = kurangi bahan terbuang (bawaan), seimbang = total rugi terkecil")
 
@@ -31,6 +39,7 @@ class ForecastOut(BaseModel):
     tanggal: dt.date
     model: str
     rencana: list[Rencana]
+    sumber_riwayat: Literal["csv", "permintaan"]
 
 
 def _muat():
@@ -52,6 +61,7 @@ def forecast(body: ForecastIn):
 
     try:
         mode = body.mode or os.getenv("FORECAST_MODE", "hemat")
-        return _muat().rencana(body.cabang_id, body.tanggal.isoformat(), mode)
+        riwayat = None if body.riwayat is None else [item.model_dump() for item in body.riwayat]
+        return _muat().rencana(body.cabang_id, body.tanggal.isoformat(), mode, riwayat=riwayat)
     except DataKurang as e:
         raise HTTPException(422, str(e)) from e
