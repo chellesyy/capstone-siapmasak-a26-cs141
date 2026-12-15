@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS pengguna (
   id SERIAL PRIMARY KEY,
   nama TEXT NOT NULL DEFAULT 'Pengguna',
   email TEXT UNIQUE NOT NULL,
+  username TEXT UNIQUE,
   password_hash TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'kepala_cabang' CHECK (role IN ('pemilik', 'kepala_cabang')),
   cabang_id INTEGER REFERENCES cabang(id),

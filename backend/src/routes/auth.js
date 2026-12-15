@@ -5,7 +5,7 @@ const jwt = require('jsonwebtoken');
 const db = require('../db');
 
 const skemaLogin = Joi.object({
-  email: Joi.string().email().required(),
+  email: Joi.string().required(),
   password: Joi.string().min(4).required(),
 });
 
@@ -17,7 +17,7 @@ router.post('/login', async (req, res, next) => {
     const { rows } = await db.query(
       `SELECT u.*, c.nama AS nama_cabang
        FROM pengguna u LEFT JOIN cabang c ON c.id = u.cabang_id
-       WHERE LOWER(u.email) = LOWER($1)`,
+       WHERE LOWER(u.email) = LOWER($1) OR LOWER(u.username) = LOWER($1)`,
       [value.email]
     );
     const user = rows[0];

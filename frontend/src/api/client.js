@@ -14,7 +14,30 @@ client.interceptors.request.use((c) => {
 })
 
 let memory = null
+function normalizeRole(role) {
+  const value = String(role || '').trim().toLowerCase().replace(/[\s-]+/g, '_')
+  if (['pemilik', 'pemilik_usaha', 'owner'].includes(value)) return 'pemilik'
+  if (['kepala_cabang', 'branch_manager'].includes(value)) return 'kepala_cabang'
+  return value
+}
+
+function normalizeSession(session) {
+  if (!session?.user) return session
+  const role = normalizeRole(session.user.role)
+  return role === session.user.role ? session : { ...session, user: { ...session.user, role } }
+}
+
 export const sessionStore = {
-  get() { try { return JSON.parse(localStorage.getItem('sm.session')) ?? memory } catch { return memory } },
-  set(v) { memory = v; try { v ? localStorage.setItem('sm.session', JSON.stringify(v)) : localStorage.removeItem('sm.session') } catch { /* storage unavailable */ } },
+  get() {
+    try {
+      const session = normalizeSession(JSON.parse(localStorage.getItem('sm.session')) ?? memory)
+      memory = session
+      if (session) localStorage.setItem('sm.session', JSON.stringify(session))
+      return session
+    } catch { return normalizeSession(memory) }
+  },
+  set(v) {
+    memory = normalizeSession(v)
+    try { memory ? localStorage.setItem('sm.session', JSON.stringify(memory)) : localStorage.removeItem('sm.session') } catch { /* storage unavailable */ }
+  },
 }

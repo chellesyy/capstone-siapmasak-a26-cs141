@@ -7,7 +7,7 @@ const { pemilikSaja } = require('../middleware/auth');
 router.get('/', pemilikSaja, async (req, res, next) => {
   try {
     const { rows } = await db.query(
-      `SELECT u.id, u.nama, u.email, u.role, u.cabang_id, u.aktif, u.dibuat_pada,
+      `SELECT u.id, u.nama, u.email, u.username, u.role, u.cabang_id, u.aktif, u.dibuat_pada,
               c.nama AS nama_cabang
        FROM pengguna u LEFT JOIN cabang c ON c.id = u.cabang_id
        WHERE u.role = 'kepala_cabang'
@@ -21,6 +21,7 @@ router.post('/', pemilikSaja, async (req, res, next) => {
   const skema = Joi.object({
     nama: Joi.string().trim().min(2).max(100).required(),
     email: Joi.string().email().trim().required(),
+    username: Joi.string().trim().alphanum().min(3).max(50).optional().allow(''),
     password: Joi.string().min(8).required(),
     cabang_id: Joi.number().integer().min(1).required(),
   });
@@ -33,10 +34,10 @@ router.post('/', pemilikSaja, async (req, res, next) => {
     if (taken.rows[0]) return res.status(409).json({ error: 'Cabang sudah memiliki kepala cabang aktif' });
     const hash = await bcrypt.hash(value.password, 10);
     const { rows } = await db.query(
-      `INSERT INTO pengguna (nama, email, password_hash, role, cabang_id, aktif)
-       VALUES ($1, LOWER($2), $3, 'kepala_cabang', $4, TRUE)
-       RETURNING id, nama, email, role, cabang_id, aktif, dibuat_pada`,
-      [value.nama, value.email, hash, value.cabang_id]
+      `      INSERT INTO pengguna (nama, email, username, password_hash, role, cabang_id, aktif)
+      VALUES ($1, LOWER($2), NULLIF(LOWER($3), ''), $4, 'kepala_cabang', $5, TRUE)
+      RETURNING id, nama, email, username, role, cabang_id, aktif, dibuat_pada`,
+      [value.nama, value.email, value.username || '', hash, value.cabang_id]
     );
     res.status(201).json(rows[0]);
   } catch (e) {
@@ -49,6 +50,7 @@ router.put('/:id', pemilikSaja, async (req, res, next) => {
   const skema = Joi.object({
     nama: Joi.string().trim().min(2).max(100).optional(),
     email: Joi.string().email().trim().optional(),
+    username: Joi.string().trim().alphanum().min(3).max(50).optional().allow(''),
     cabang_id: Joi.number().integer().min(1).optional(),
   }).min(1);
   const { error, value } = skema.validate(req.body);
@@ -68,6 +70,7 @@ router.put('/:id', pemilikSaja, async (req, res, next) => {
     const fields = [], params = [];
     if (value.nama) { params.push(value.nama); fields.push(`nama = $${params.length}`); }
     if (value.email) { params.push(value.email.toLowerCase()); fields.push(`email = $${params.length}`); }
+    if (value.username !== undefined) { params.push(value.username ? value.username.toLowerCase() : null); fields.push(`username = $${params.length}`); }
     if (value.cabang_id) { params.push(value.cabang_id); fields.push(`cabang_id = $${params.length}`); }
     params.push(req.params.id);
     const { rows } = await db.query(

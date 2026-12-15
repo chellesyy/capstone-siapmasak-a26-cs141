@@ -56,8 +56,8 @@ export default function Login() {
 
   async function submit(e) {
     e.preventDefault()
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) {
-      return setError('Masukkan alamat email yang valid.')
+    if (!String(form.email).trim()) {
+      return setError('Masukkan email atau username.')
     }
     if (!form.password) {
       return setError('Masukkan kata sandi.')
@@ -149,7 +149,7 @@ export default function Login() {
               className="field"
               type="email"
               autoComplete="username"
-              placeholder="nama@usaha.id"
+              placeholder="Email atau username"
               value={form.email}
               onChange={(e) => set({ ...form, email: e.target.value })}
             />
