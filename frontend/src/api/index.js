@@ -9,11 +9,17 @@ const numericBranchId = (id) => {
 }
 export const api = {
   login: (body) => data(client.post('/auth/login', body)),
+  chat: (teks, cabangId) => data(client.post('/tanya', {
+    teks, kanal: 'web', ...(cabangId ? { cabang_id: cabangId } : {}),
+  }, { timeout: 65000 })),
   dashboard: (date) => data(client.get('/dashboard', { params: { date } })),
   analytics: (days, branchId) => data(client.get('/analytics', { params: { days, branchId } })),
   recommendations: (branchId, date) => data(client.get('/recommendations', { params: { branchId, date } })),
   reportExists: (branchId, date) => data(client.get('/reports', { params: { branchId, date } })),
   saveReport: (body) => data(client.post('/reports', body)),
+  readReportPhoto: (file, branchId, date) => data(client.post('/reports/ocr', file, {
+    params: { branchId, date }, headers: { 'Content-Type': file.type }, timeout: 80000,
+  })),
   draft: ({ teks, cabang_id, tanggal }) => data(client.post('/laporan/draft', {
     teks,
     cabang_id: useMock ? cabang_id : numericBranchId(cabang_id),

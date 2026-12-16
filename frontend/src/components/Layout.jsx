@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { BarChart3, ChefHat, ClipboardPaste, CookingPot, Database, Home, LogOut, PanelLeftClose, PanelLeftOpen, Salad, Store, UserCog, Users, X } from 'lucide-react'
 import { sessionStore, useMock } from '@/api/client'
+import ReportChat from '@/components/ReportChat'
 import { ConfirmModal } from '@/components/ui/confirm'
 import { dateLabel, isoDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -79,6 +80,7 @@ export default function Layout() {
         <Outlet />
         {useMock && <p className="mt-8 text-center text-xs text-soft">Mode demo: data hanya tersimpan di browser ini.</p>}
       </main>
+      <ReportChat key={user?.id} user={user} />
       <ConfirmModal open={askLogout} onClose={() => setAskLogout(false)} title="Keluar dari SiapMasak?" description="Apakah Anda yakin ingin mengakhiri sesi dan keluar dari akun Anda?" cancelLabel="Batal" confirmLabel="Ya, Keluar" onConfirm={logout} />
     </div>
   )

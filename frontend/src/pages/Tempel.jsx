@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, CheckCircle2, Loader2, Plus, ScanText, Trash2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ImageUp, Loader2, Plus, ScanText, Trash2 } from 'lucide-react'
 import { api } from '@/api'
-import { sessionStore } from '@/api/client'
+import { browserHistoryScope, sessionStore } from '@/api/client'
+import { accountStorageKey, readHistory, writeHistory } from '@/lib/browserHistory'
 import { ErrorState, PageHeader, useApi } from '@/components/common'
 import { TempelSkeleton } from '@/components/skeletons'
 import { PhotoFrame } from '@/components/Photo'
@@ -45,9 +46,16 @@ export default function Tempel() {
   const user = sessionStore.get()?.user
   const branchManager = user?.role === 'kepala_cabang'
   const ownBranchId = branchManager ? String(user.cabang_id || '') : ''
-  const [branch, setBranch] = useState(branchManager ? ownBranchId : params.get('cabang') || ''), [date, setDate] = useState(isoDate())
-  const [text, setText] = useState(''), [draft, setDraft] = useState(null)
-  const [busy, setBusy] = useState(''), [message, setMessage] = useState(''), [confirm, setConfirm] = useState(null), [saved, setSaved] = useState(null)
+  const key = accountStorageKey('tempel', user, browserHistoryScope)
+  const [history, setHistory] = useState(() => readHistory(key))
+  const selection = history.selection
+  const requestedBranch = params.get('cabang')
+  const [branch, setBranch] = useState(branchManager ? ownBranchId : requestedBranch || selection?.branch || '')
+  const [date, setDate] = useState(() => selection?.branch === branch && selection.date <= isoDate() ? selection.date : isoDate())
+  const entryKey = JSON.stringify([branch, date])
+  const { text = '', draft = null, photoRead = false, saved = null } = history.entries?.[entryKey] || {}
+  const [storageAvailable, setStorageAvailable] = useState(true)
+  const [busy, setBusy] = useState(''), [message, setMessage] = useState(''), [confirm, setConfirm] = useState(null)
   const base = useApi(() => Promise.all([api.list('branches'), api.list('menus')]), [])
   const [branches = [], menus = []] = base.data ?? []
   const activeMenus = menus.filter((menu) => menu.active)
@@ -67,10 +75,24 @@ export default function Tempel() {
   const preview = summarize(validItems)
 
   useEffect(() => {
-    setSaved(null)
-    setDraft(null)
+    setStorageAvailable(writeHistory(key, { ...history, selection: { branch, date } }))
+  }, [key, history, branch, date])
+
+  useEffect(() => {
+    setMessage('')
     setConfirm(null)
   }, [branch, date])
+
+  function updateEntry(update) {
+    setHistory((current) => {
+      const entry = current.entries?.[entryKey] || {}
+      return { ...current, entries: { ...current.entries, [entryKey]: { ...entry, ...update(entry) } } }
+    })
+  }
+
+  function setDraft(value) {
+    updateEntry((entry) => ({ draft: typeof value === 'function' ? value(entry.draft) : value }))
+  }
 
   function updateRow(index, patch) {
     setDraft((current) => ({
@@ -79,14 +101,34 @@ export default function Tempel() {
     }))
   }
 
+  async function readPhoto(event) {
+    const file = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (!file || busy) return
+    if (!branch) return setMessage('Pilih cabang terlebih dahulu.')
+    if (!date || date > isoDate()) return setMessage('Pilih tanggal laporan, tidak boleh di masa depan.')
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      return setMessage('Pilih foto berformat JPG, PNG, atau WebP.')
+    }
+    if (file.size > 3 * 1024 * 1024) return setMessage('Ukuran foto maksimal 3 MB.')
+    setMessage('')
+    setBusy('photo')
+    try {
+      const { text: extracted } = await api.readReportPhoto(file, branch, date)
+      updateEntry(() => ({ text: extracted, draft: null, saved: null, photoRead: true }))
+    } catch (err) {
+      setMessage(errorText(err, 'Foto gagal dibaca. Coba lagi atau masukkan laporan sebagai teks.'))
+    } finally {
+      setBusy('')
+    }
+  }
+
   async function read() {
     if (!branch) return setMessage('Pilih cabang terlebih dahulu.')
     if (!date || date > isoDate()) return setMessage('Pilih tanggal laporan, tidak boleh di masa depan.')
     if (!text.trim()) return setMessage('Tempel teks laporan terlebih dahulu.')
     setMessage('')
-    setSaved(null)
     setBusy('read')
-    setDraft(null)
     try {
       const result = await api.draft({ teks: text, cabang_id: branch, tanggal: date })
       const parsed = editableDraft(result)
@@ -94,7 +136,7 @@ export default function Tempel() {
         setMessage('Tidak ada baris menu yang terbaca. Tambahkan baris manual untuk mengisi laporan.')
         parsed.items.push({ menu_id: '', dimasak: '', sisa: '', jam_habis: '', unreadable: true })
       }
-      setDraft(parsed)
+      updateEntry(() => ({ draft: parsed, saved: null, photoRead: false }))
     } catch (err) {
       setMessage(errorText(err, 'Laporan gagal dibaca. Coba lagi.'))
     } finally {
@@ -134,9 +176,7 @@ export default function Tempel() {
         })),
       })
       const result = await api.konfirmasi(draft.laporan_id)
-      setSaved(result)
-      setDraft(null)
-      setText('')
+      updateEntry(() => ({ saved: result, draft: null, text: '', photoRead: false }))
     } catch (err) {
       setMessage(errorText(err, 'Gagal menyimpan. Data Anda masih ada, coba lagi.'))
     } finally {
@@ -164,9 +204,18 @@ export default function Tempel() {
           <label><span className="label">Cabang</span><select className="field" disabled={!!busy || branchManager} value={branch} onChange={(e) => setBranch(e.target.value)}><option value="">Pilih cabang</option>{branches.filter((item) => item.active).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
           <label><span className="label">Tanggal laporan</span><input type="date" className="field" disabled={!!busy} max={isoDate()} value={date} onChange={(e) => setDate(e.target.value)} /></label>
         </div>
-        <label className="mt-4 block"><span className="label">Teks laporan</span><textarea rows="9" className="field !h-auto resize-y !rounded-card !bg-sage py-4 leading-7" placeholder={'Rendang Daging: masak 26, laku 23, sisa 3\nAyam Pop: masak 22, laku 21, sisa 1\nOmzet: 830000\nBelanja: 520000'} value={text} onChange={(e) => setText(e.target.value)} /></label>
+        <label className="mt-4 block"><span className="label">Teks laporan</span><textarea rows="9" className="field !h-auto resize-y !rounded-card !bg-sage py-4 leading-7" placeholder={'Rendang Daging: masak 26, laku 23, sisa 3\nAyam Pop: masak 22, laku 21, sisa 1\nOmzet: 830000\nBelanja: 520000'} value={text} disabled={!!busy || !branch || !date} onChange={(e) => { const text = e.target.value; updateEntry(() => ({ text, saved: null })) }} /></label>
+        <label className="mt-3 block">
+          <span className="mb-1 flex items-center gap-2 font-bold"><ImageUp size={18} />Unggah foto laporan</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={!!busy || !branch || !date} onChange={readPhoto} aria-describedby="report-photo-help" className="field w-full file:mr-3 file:rounded-field file:border-0 file:bg-mint file:px-3 file:py-1 file:font-bold file:text-forest" />
+          <span id="report-photo-help" className="mt-1 block text-sm text-soft">JPG, PNG, atau WebP, maksimal 3 MB. Hasil bacaan mengganti isi kolom teks.</span>
+        </label>
+        {busy === 'photo' && <p role="status" className="mt-2 flex items-center gap-2 text-sm text-soft"><Loader2 size={16} className="animate-spin" />Membaca foto?</p>}
+        {photoRead && <p role="status" className="mt-2 text-sm font-semibold text-forest">Periksa teks hasil foto, lalu pilih Baca Laporan.</p>}
+        {!branch && <p className="mt-2 text-sm text-soft">Pilih cabang untuk mengisi laporan.</p>}
+        {branch && date && (text || draft) && <p className="mt-2 text-xs text-soft">{storageAvailable ? 'Draf tersimpan di browser ini.' : 'Draf belum tersimpan di browser.'}</p>}
         {message && <p role="alert" className="mt-3 rounded-field bg-coral-soft px-4 py-3 text-base font-semibold text-[#9E3424]">{message}</p>}
-        <Button size="lg" className="mt-4 w-full" disabled={!!busy || base.loading} onClick={read}>
+        <Button size="lg" className="mt-4 w-full" disabled={!!busy || !branch || !date || !text.trim()} onClick={read}>
           {busy === 'read' ? <><Loader2 size={19} className="animate-spin" />Membaca laporan…</> : <><ScanText size={19} />Baca Laporan</>}
         </Button>
       </section>

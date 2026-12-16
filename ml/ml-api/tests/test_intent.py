@@ -56,15 +56,26 @@ def test_intent_teks_kosong():
     assert client.post("/v1/intent", json={"teks": "   "}).status_code == 422
 
 
-@pytest.mark.parametrize("teks,kata", [
-    ("gulai sisa boleh dijual besok ga", "Gulai tidak boleh dijual besok"),
-    ("kalau lupa kirim laporan gimana", "besok pagi"),
-    ("kompor rusak lapor ke siapa", "alat rusak"),
+@pytest.mark.parametrize("payload,kata,sumber", [
+    ({"teks": "Lauk dimasak tidak habis terjual disebut apa?", "topik": "penyimpanan"},
+     "disebut sisa", "sop_penyimpanan.md"),
+    ({"teks": "Gulai ikan boleh dijual besok?", "topik": "jual_besok", "menu": "Gulai Ikan"},
+     "tidak boleh dijual besok", "sop_menu_dijual_besok.md"),
+    ({"teks": "kompor rusak masalah operasional lapor ke siapa"},
+     "kompor", "sop_masalah_operasional.md"),
 ])
-def test_tanya_sop(teks, kata):
-    data = client.post("/v1/tanya", json={"teks": teks}).json()
+def test_tanya_sop(payload, kata, sumber):
+    data = client.post("/v1/tanya", json=payload).json()
     assert kata in data["jawaban"]
-    assert data["sumber"] == ["contoh_sop.md"]
+    assert data["sumber"] == [sumber]
+    assert data["status_sop"] == "draf"
+
+
+def test_jual_besok_dengan_menu_di_luar_sop():
+    data = client.post("/v1/tanya", json={
+        "teks": "Sate boleh dijual besok?", "topik": "jual_besok", "menu": "Sate"
+    }).json()
+    assert data["sumber"] == []
 
 
 def test_tanya_di_luar_sop():

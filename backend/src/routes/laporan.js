@@ -138,13 +138,17 @@ router.put('/:id', pemilikAtauBot, async (req, res, next) => {
   const klien = await db.connect();
   try {
     await klien.query('BEGIN');
-    const cek = await klien.query('SELECT id, omzet, belanja, cabang_id FROM laporan WHERE id = $1', [req.params.id]);
+    const cek = await klien.query('SELECT id, omzet, belanja, cabang_id, status FROM laporan WHERE id = $1 FOR UPDATE', [req.params.id]);
     if (!cek.rows[0]) { await klien.query('ROLLBACK'); return res.status(404).json({ error: 'Laporan tidak ditemukan' }); }
     if (req.user?.role === 'kepala_cabang' && String(cek.rows[0].cabang_id) !== String(req.user.cabang_id)) {
       await klien.query('ROLLBACK');
       return res.status(403).json({ error: 'Tidak dapat mengelola laporan cabang lain' });
     }
 
+    if (cek.rows[0].status !== 'draft') {
+      await klien.query('ROLLBACK');
+      return res.status(409).json({ error: 'Laporan ini sudah final. Draf lokal tidak dapat menimpanya.' });
+    }
     const omzetBaru = value.omzet !== undefined ? value.omzet : cek.rows[0].omzet;
     const belanjaBaru = value.belanja !== undefined ? value.belanja : cek.rows[0].belanja;
 

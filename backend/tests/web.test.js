@@ -14,7 +14,7 @@ jest.mock('../src/services/webStore', () => ({
   archiveMenu: jest.fn(),
   setImage: jest.fn(),
 }));
-jest.mock('../src/services/mlClient', () => ({ parse: jest.fn() }));
+jest.mock('../src/services/mlClient', () => ({ parse: jest.fn(), parseFoto: jest.fn(), tanya: jest.fn() }));
 jest.mock('../src/services/branchIds', () => ({
   resolveBranchId: jest.fn(),
   toContractBranchId: jest.fn(),
@@ -262,7 +262,73 @@ test('Tempel Laporan memanggil ML API dan konfirmasi simpan memakai harga dari d
   expect(store.saveReport).toHaveBeenCalledWith(expect.objectContaining({ replace: true, items: [expect.objectContaining({ price: 18000, cost: 11000 })] }), saved.body);
 });
 
+test('OCR foto mengembalikan teks untuk ditinjau tanpa menyimpan laporan', async () => {
+  const png = Buffer.from('89504e470d0a1a0a00000000', 'hex');
+  ml.parseFoto.mockResolvedValue({ teks_ocr: 'Rendang masak 12 sisa 2' });
+  const { body } = await request(app).post('/api/v1/reports/ocr?branchId=c1&date=2026-12-14')
+    .set(branchAuth()).set('Content-Type', 'image/png').send(png).expect(200);
+
+  expect(body).toEqual({ text: 'Rendang masak 12 sisa 2' });
+  expect(ml.parseFoto).toHaveBeenCalledWith({
+    gambar_base64: png.toString('base64'), mime: 'image/png', cabang_id: 1, tanggal: '2026-12-14',
+  });
+  expect(store.saveReport).not.toHaveBeenCalled();
+});
+
+test('OCR foto menolak cabang lain dan berkas yang bukan gambar sebelum memanggil Gemini', async () => {
+  const png = Buffer.from('89504e470d0a1a0a00000000', 'hex');
+  await request(app).post('/api/v1/reports/ocr?branchId=c2&date=2026-12-14')
+    .set(branchAuth()).set('Content-Type', 'image/png').send(png).expect(403);
+  await request(app).post('/api/v1/reports/ocr?branchId=c1&date=2026-12-14')
+    .set(branchAuth()).set('Content-Type', 'image/png').send(Buffer.alloc(12)).expect(415);
+  expect(ml.parseFoto).not.toHaveBeenCalled();
+});
+
 test('validasi gambar terjadi sebelum menyimpan lampiran', async () => {
   await request(app).post('/api/v1/menus/m1/image').set(auth()).type('png').send(Buffer.alloc(20)).expect(415);
   expect(store.setImage).not.toHaveBeenCalled();
+});
+
+test('chat menjawab omzet dari laporan pada tanggal yang diminta', async () => {
+  store.reports.mockResolvedValue([{ date: '2026-12-14', branchId: 'c1', revenue: 830000, items: [] }]);
+  const response = await request(app).post('/api/v1/tanya').set(auth())
+    .send({ kanal: 'web', teks: 'Omzet pada 2026-12-14?', cabang_id: 'c1' }).expect(200);
+
+  expect(response.body.jawaban).toContain('830.000');
+  expect(store.reports).toHaveBeenCalledWith('2026-12-14', '2026-12-14', 'c1');
+});
+
+test('chat kepala cabang hanya membaca laporan cabangnya sendiri', async () => {
+  store.reports.mockResolvedValue([{ date: '2026-12-14', branchId: 'c1', revenue: 0, items: [item] }]);
+  const response = await request(app).post('/api/v1/tanya').set(branchAuth())
+    .send({ kanal: 'web', teks: 'Berapa sisa Rendang Cabang 2 pada 2026-12-14?', cabang_id: 'c2' }).expect(200);
+
+  expect(store.reports).toHaveBeenCalledWith('2026-12-14', '2026-12-14', 'c1');
+  expect(response.body.jawaban).toContain('Cabang A');
+  expect(response.body.jawaban).toContain('3 porsi');
+});
+
+test.each([
+  'kalau sisa menu yang tidak terjual iutu jadi apa',
+  'kalau ada sisa menu gimana',
+  'Lauk yang sudah dimasak tetapi tidak habis di sebut apa?',
+])('chat mengarahkan pertanyaan SOP sisa ke dokumen, bukan jumlah porsi: %s', async (teks) => {
+  ml.tanya.mockResolvedValue({ jawaban: 'Sisa dicatat di laporan harian.', sumber: ['sop_penyimpanan.md'], status_sop: 'draf' });
+  const { body } = await request(app).post('/api/v1/tanya').set(auth())
+    .send({ kanal: 'web', teks, cabang_id: 'c1' }).expect(200);
+
+  expect(body).toMatchObject({ jawaban: 'Sisa dicatat di laporan harian.', sopDraf: true });
+  expect(ml.tanya).toHaveBeenCalledWith(expect.objectContaining({ topik: 'penyimpanan' }));
+  expect(store.reports).not.toHaveBeenCalled();
+});
+
+test('chat menjelaskan arti SOP dan meminta nama menu untuk pertanyaan jual ulang yang umum', async () => {
+  const definition = await request(app).post('/api/v1/tanya').set(auth())
+    .send({ kanal: 'web', teks: 'apa sop' }).expect(200);
+  const resale = await request(app).post('/api/v1/tanya').set(auth())
+    .send({ kanal: 'web', teks: 'apakah menu kemarin bisa di jual hari ini?' }).expect(200);
+
+  expect(definition.body.jawaban).toContain('Standar Operasional Prosedur');
+  expect(resale.body.jawaban).toContain('Sebutkan nama lauknya');
+  expect(store.reports).not.toHaveBeenCalled();
 });

@@ -6,6 +6,7 @@ INTENT_ENGINE (variabel lingkungan):
 INTENT_AMBANG: skor minimum, di bawahnya pesan dianggap di_luar_topik (bawaan 0.6).
 """
 import os
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -30,9 +31,15 @@ class IntentOut(BaseModel):
     slot: Slot | None = Field(description="Hanya diisi untuk intent tanya_angka")
 
 
+class TanyaIn(Pesan):
+    topik: Literal["penyimpanan", "jual_besok"] | None = None
+    menu: str | None = Field(default=None, max_length=120)
+
+
 class TanyaOut(BaseModel):
     jawaban: str
     sumber: list[str]
+    status_sop: str | None = None
 
 
 @router.post("/intent", response_model=IntentOut, summary="Kenali maksud pesan")
@@ -53,11 +60,11 @@ def intent(pesan: Pesan):
 
 
 @router.post("/tanya", response_model=TanyaOut, summary="Jawab pertanyaan SOP")
-def tanya(pesan: Pesan):
+def tanya(pesan: TanyaIn):
     from intent.sop import muat_pencari
 
     try:
-        hasil = muat_pencari().jawab(pesan.teks)
+        hasil = muat_pencari().jawab(pesan.teks, pesan.topik, pesan.menu)
     except FileNotFoundError as e:
         raise HTTPException(503, str(e)) from e
-    return {"jawaban": hasil["jawaban"], "sumber": hasil["sumber"]}
+    return hasil

@@ -42,7 +42,7 @@ Halaman Rencana Masak memakai LightGBM dengan riwayat dari database yang sedang 
 
 ## OCR foto laporan
 
-Isi `GEMINI_API_KEY` di `ml/ml-api/.env`, lalu jalankan ulang ML API. Endpoint `POST /v1/parse-foto` menyalin tulisan pada foto dengan Gemini dan memproses hasilnya dengan pembaca laporan SiapMasak. Endpoint dapat dicoba dari Swagger dengan foto contoh. Unggahan foto laporan dari frontend perlu disambungkan oleh tim frontend/backend.
+Isi `GEMINI_API_KEY` di `ml/ml-api/.env`, lalu jalankan ulang ML API. Endpoint `POST /v1/parse-foto` menyalin tulisan pada foto dengan Gemini dan memproses hasilnya dengan pembaca laporan SiapMasak. Endpoint dapat dicoba dari Swagger dengan foto contoh. Di halaman Tempel Laporan, pilih cabang, tanggal, dan foto JPG, PNG, atau WebP hingga 3 MB. Periksa hasil di kolom teks, lalu pilih Baca Laporan sebelum menyimpan.
 
 ## Cara Menjalankan Backend Lokal
 1. Masuk ke folder backend:

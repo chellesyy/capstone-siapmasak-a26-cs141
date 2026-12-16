@@ -7,6 +7,7 @@ const apiBaseUrl = configuredApiUrl
   ? `${configuredApiUrl.replace(/\/api(?:\/v1)?$/i, '')}/api/v1`
   : '/api/v1'
 
+export const browserHistoryScope = useMock ? 'mock' : [apiBaseUrl, import.meta.env.VITE_SIAPMASAK_DATASET || 'operational']
 export const client = axios.create({
   baseURL: apiBaseUrl,
   timeout: 15000,

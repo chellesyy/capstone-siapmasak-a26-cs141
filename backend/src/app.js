@@ -1,5 +1,6 @@
 require('dotenv').config();
 const express = require('express');
+const path = require('node:path');
 const cors = require('cors');
 const db = require('./db');
 
@@ -23,7 +24,10 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '5mb' }));
 
-app.get('/', (req, res) => res.json({ status: 'ok', service: 'SiapMasak API v1', dataset: db.synthetic ? 'synthetic' : 'operational' }));
+const webDirectory = process.env.WEB_DIST_DIR ? path.resolve(process.env.WEB_DIST_DIR) : null;
+const status = (_req, res) => res.json({ status: 'ok', service: 'SiapMasak API v1', dataset: db.synthetic ? 'synthetic' : 'operational' });
+app.get('/health', status);
+if (!webDirectory) app.get('/', status);
 
 app.use('/api/v1/auth', require('./routes/auth'));
 app.use('/api/v1/akun', require('./routes/akun'));
@@ -35,6 +39,14 @@ app.use('/api/v1/rekap', require('./routes/rekap'));
 app.use('/api/v1/rencana', require('./routes/rencana'));
 app.use('/api/v1/tanya', require('./routes/tanya'));
 app.use('/api/v1', require('./routes/web'));
+
+if (webDirectory) {
+  app.use(express.static(webDirectory, { index: false }));
+  app.get('*', (req, res, next) => {
+    if (/^\/api(?:\/|$)/i.test(req.path) || path.extname(req.path) || !req.accepts('html')) return next();
+    res.sendFile(path.join(webDirectory, 'index.html'));
+  });
+}
 
 app.use(require('./middleware/error'));
 

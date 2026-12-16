@@ -211,6 +211,22 @@ router.get('/reports', handle(async (req, res) => {
   res.json({ exists: await store.reportExists(branchId, target) });
 }));
 
+router.post('/reports/ocr', photo, handle(async (req, res) => {
+  const { branchId: requestedBranchId, date: target } = validate(Joi.object(reportKey), req.query);
+  const branchId = branchScope(req, requestedBranchId);
+  if (target > stats.today()) fail(400, 'Tanggal laporan tidak boleh di masa depan.');
+  const mime = req.is(photoTypes);
+  if (!validImage(req.body, mime)) fail(415, 'Pilih foto JPG, PNG, atau WebP yang valid.');
+  const branch = await requireBranch(branchId);
+  if (!branch.active) fail(409, 'Cabang sudah nonaktif.');
+  const contractBranchId = await branchIds.toContractBranchId(branchId);
+  if (!contractBranchId) fail(409, 'Cabang belum terhubung ke layanan pembaca laporan.');
+  const { teks_ocr: text } = await ml.parseFoto({
+    gambar_base64: req.body.toString('base64'), mime, cabang_id: contractBranchId, tanggal: target,
+  });
+  res.json({ text });
+}));
+
 router.post('/reports/parse', handle(async (req, res) => {
   const { branchId: requestedBranchId, date: target, text } = validate(Joi.object({
     ...reportKey, text: Joi.string().trim().min(1).max(12000).required(),

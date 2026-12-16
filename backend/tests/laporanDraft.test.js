@@ -72,3 +72,14 @@ test('draft lama tetap bisa diperbarui', async () => {
   expect(client.query).toHaveBeenCalledWith('COMMIT');
   expect(client.release).toHaveBeenCalledTimes(1);
 });
+
+test('draf lokal yang dipulihkan tidak bisa menimpa laporan final', async () => {
+  client.query.mockResolvedValueOnce({ rows: [] })
+    .mockResolvedValueOnce({ rows: [{ id: 22, cabang_id: 'c1', status: 'final' }] })
+    .mockResolvedValueOnce({ rows: [] });
+
+  await request(app).put('/api/v1/laporan/22').set('x-bot-key', 'test-bot-key')
+    .send({ items: [{ menu_id: 'm1', dimasak: 10, sisa: 1 }] }).expect(409);
+  expect(client.query).toHaveBeenCalledWith('ROLLBACK');
+  expect(client.query).not.toHaveBeenCalledWith(expect.stringContaining('UPDATE laporan'), expect.anything());
+});
