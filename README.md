@@ -12,9 +12,9 @@ Siapkan dependensi `frontend/`, `backend/`, dan virtual environment di `ml/ml-ap
 npm run dev
 ```
 
-Perintah ini menyalakan website, backend, dan ML API di port 5173, 3000, dan 8000. Buka `http://127.0.0.1:5173` untuk website dan `http://127.0.0.1:8000/docs` untuk Swagger ML API. Tekan `Ctrl+C` untuk menghentikan layanan yang dimulai oleh perintah tersebut.
+Perintah ini menyalakan website, backend, dan ML API di port 5173, 3000, dan 8000. Buka `http://localhost:5173` untuk website dan `http://127.0.0.1:8000/docs` untuk Swagger ML API. Tekan `Ctrl+C` untuk menghentikan layanan yang dimulai oleh perintah tersebut.
 
-Website memakai REST API `/api/v1` melalui proxy Vite dan membaca laporan operasional dari PostgreSQL. Jalankan `npm --prefix backend run migrate:web` sekali pada database yang sudah disiapkan. Migrasi menambah metadata web tanpa menghapus laporan. Ringkasan web hanya memakai laporan yang bertanda `is_sintetis = false`; laporan sintetis dan laporan lama yang belum mempunyai penanda tetap tersimpan.
+Website memakai REST API `/api/v1` melalui proxy Vite. Secara bawaan, `npm run dev` membuka dataset bersama tim di skema `siapmasak_demo`, tempat akun kepala cabang untuk pengujian dibuat. Semua anggota tim perlu mengarahkan `DATABASE_URL` di `backend/.env` ke Supabase tim. Untuk membuka laporan operasional di alamat yang sama, hentikan layanan lokal, atur variabel lingkungan `SIAPMASAK_DATASET=operational`, lalu jalankan `npm run dev` kembali. Jalankan `npm --prefix backend run migrate:web` sekali pada database yang sudah disiapkan. Migrasi menambah metadata web tanpa menghapus laporan. Ringkasan web hanya memakai laporan yang bertanda `is_sintetis = false`; laporan sintetis dan laporan lama yang belum mempunyai penanda tetap tersimpan.
 
 Untuk pengujian backend tanpa layanan AI, atur `MOCK_ML=true` di `backend/.env`; backend memakai fixture JSON kontrak. Atur `MOCK_ML=false` dan `ML_API_URL` hanya saat ML API tersedia. Agar frontend memakai backend (bukan adapter simulasi), atur `VITE_USE_MOCK=false` di `frontend/.env`; API lokal diteruskan melalui proxy Vite. File `.env` tidak boleh di-commit. Untuk deploy, `FRONTEND_URL` backend harus berisi origin frontend yang diizinkan.
 
@@ -34,12 +34,11 @@ Jalankan dari root proyek setelah mengatur `backend/.env` dan menyiapkan depende
 
 ```powershell
 npm run seed:demo
-npm run dev:demo
 ```
 
-Buka `http://127.0.0.1:15173` dan masuk dengan akun pemilik. Impor membaca empat CSV versi tim DS di `ml/data/seed` dan menyimpan hasilnya di skema PostgreSQL `siapmasak_demo`. Tanggal laporan digeser per minggu agar hari dalam pekan tetap sama dan data demo terlihat pada periode saat ini. Menjalankan impor ulang melewati laporan demo yang sudah ada untuk cabang dan tanggal yang sama.
+Jalankan impor ini jika dataset bersama tim belum diisi. Impor membaca empat CSV versi tim DS di `ml/data/seed` dan menyimpan hasilnya di skema PostgreSQL `siapmasak_demo`. Tanggal laporan digeser per minggu agar hari dalam pekan tetap sama dan data demo terlihat pada periode saat ini. Menjalankan impor ulang melewati laporan demo yang sudah ada untuk cabang dan tanggal yang sama.
 
-Halaman Rencana Masak memakai LightGBM dengan riwayat dari database yang sedang digunakan. Menu yang tidak dapat diprediksi memakai rata-rata dari maksimal tujuh laporan terakhir jika tersedia. `npm run dev` membuka aplikasi operasional di port 5173.
+Halaman Rencana Masak memakai LightGBM dengan riwayat dari database yang sedang digunakan. Menu yang tidak dapat diprediksi memakai rata-rata dari maksimal tujuh laporan terakhir jika tersedia.
 
 ## OCR foto laporan
 

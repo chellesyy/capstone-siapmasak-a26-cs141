@@ -10,14 +10,13 @@ const python = ['.venv-api', '.venv']
   .map((folder) => join(mlDirectory, folder, ...pythonPath))
   .find(existsSync);
 
-const demo = process.argv.includes('--demo');
-const dataset = demo ? 'synthetic' : 'operational';
-const apiPort = process.env.SIAPMASAK_API_PORT || (demo ? '13000' : '3000');
-const mlPort = process.env.SIAPMASAK_ML_PORT || (demo ? '18000' : '8000');
-const webPort = process.env.SIAPMASAK_WEB_PORT || (demo ? '15173' : '5173');
+const dataset = process.env.SIAPMASAK_DATASET || 'synthetic';
+const apiPort = process.env.SIAPMASAK_API_PORT || '3000';
+const mlPort = process.env.SIAPMASAK_ML_PORT || '8000';
+const webPort = '5173';
 const apiURL = 'http://127.0.0.1:' + apiPort;
 const mlURL = 'http://127.0.0.1:' + mlPort;
-const webURL = 'http://127.0.0.1:' + webPort;
+const webURL = 'http://localhost:' + webPort;
 
 const services = [
   {
@@ -48,8 +47,8 @@ const services = [
     name: 'Website',
     directory: 'frontend',
     executable: process.execPath,
-    args: ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', webPort, '--strictPort'],
-    env: { VITE_BACKEND_URL: apiURL, VITE_API_URL: '/api/v1' },
+    args: ['node_modules/vite/bin/vite.js', '--host', 'localhost', '--port', webPort, '--strictPort'],
+    env: { VITE_BACKEND_URL: apiURL, VITE_API_URL: '/api/v1', VITE_USE_MOCK: 'false' },
     url: webURL,
     isReady: async (response) => (await response.text()).includes('<title>SiapMasak'),
     dependency: 'frontend/node_modules/vite/bin/vite.js',
@@ -105,6 +104,9 @@ async function waitUntilReady(service) {
 }
 
 async function main() {
+  if (!['synthetic', 'operational'].includes(dataset)) {
+    throw new Error('SIAPMASAK_DATASET harus bernilai synthetic atau operational.');
+  }
   const health = await Promise.all(services.map(isReady));
   const pending = services.filter((_, index) => !health[index]);
   if (!pending.length) {
