@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { sessionStore } from './api/client'
 import Layout from './components/Layout'
+import LandingPage from './pages/LandingPage'
 import Login from './pages/Login'
 import Beranda from './pages/Beranda'
 import Grafik from './pages/Grafik'
@@ -17,7 +18,10 @@ import ManajemenAkun from './pages/ManajemenAkun'
 
 function Private() {
   const loc = useLocation()
-  return sessionStore.get() ? <Layout key="app" /> : <Navigate to="/login" replace state={{ from: loc.pathname }} />
+  if (sessionStore.get()) return <Layout key="app" />
+  return loc.pathname === '/'
+    ? <LandingPage />
+    : <Navigate to="/login" replace state={{ from: loc.pathname }} />
 }
 function OwnerOnly({ children }) {
   return sessionStore.get()?.user?.role === 'pemilik'
