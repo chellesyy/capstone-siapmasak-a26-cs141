@@ -1,10 +1,20 @@
+const { createHmac } = require('node:crypto');
 const jwt = require('jsonwebtoken');
+const db = require('../db');
+
+function sessionSecret() {
+  const secret = process.env.JWT_SECRET;
+  // Derive a separate signing key so accounts in the demo cannot authenticate in operations.
+  return db.synthetic ? createHmac('sha256', secret).update('siapmasak-demo').digest() : secret;
+}
+
+exports.sessionSecret = sessionSecret;
 
 exports.pemilik = (req, res, next) => {
   const token = (req.headers.authorization || '').replace('Bearer ', '');
   if (!token) return res.status(401).json({ error: 'Silakan login dulu' });
   try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = jwt.verify(token, sessionSecret(), { algorithms: ['HS256'] });
     if (!req.user.role) req.user.role = 'pemilik';
     return next();
   } catch {

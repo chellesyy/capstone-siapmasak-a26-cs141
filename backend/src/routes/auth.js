@@ -3,14 +3,24 @@ const Joi = require('joi');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const db = require('../db');
-const { pemilik, authenticated } = require('../middleware/auth');
+const { pemilik, authenticated, sessionSecret } = require('../middleware/auth');
 
-const accountSchema = db.synthetic ? 'public.' : '';
-const selectAccount = `SELECT u.*, COALESCE(to_jsonb(c)->>'nama', to_jsonb(c)->>'name') AS nama_cabang
-  FROM ${accountSchema}pengguna u LEFT JOIN ${accountSchema}cabang c
+const selectAccount = (publicOwner) => `SELECT u.*, COALESCE(to_jsonb(c)->>'nama', to_jsonb(c)->>'name') AS nama_cabang
+  FROM ${publicOwner ? 'public.pengguna' : 'pengguna'} u LEFT JOIN ${publicOwner ? 'public.cabang' : 'cabang'} c
   ON c.id::text = NULLIF(COALESCE(NULLIF(to_jsonb(u)->>'cabang_id', ''), NULLIF(to_jsonb(u)->>'branch_id', '')), '')`;
 
-function session(user) {
+async function findByLogin(login, publicOwner = false) {
+  const ownerFilter = publicOwner ? " AND COALESCE(to_jsonb(u)->>'role', 'pemilik') = 'pemilik'" : '';
+  const { rows: [user] } = await db.query(
+    selectAccount(publicOwner) +
+    " WHERE (LOWER(u.email) = LOWER($1) OR LOWER(COALESCE(to_jsonb(u)->>'username', '')) = LOWER($1))" +
+    ownerFilter + " ORDER BY (LOWER(u.email) = LOWER($1)) DESC, u.id LIMIT 1",
+    [login]
+  );
+  return user;
+}
+
+function session(user, publicOwner = false) {
   const name = user.nama || user.name || 'Pemilik';
   const profile = {
     id: user.id,
@@ -22,13 +32,14 @@ function session(user) {
     nama_cabang: user.nama_cabang || null,
   };
   const claims = { id: profile.id, email: profile.email, role: profile.role, cabang_id: profile.cabang_id };
-  return { user: profile, nama: name, token: jwt.sign(claims, process.env.JWT_SECRET, { expiresIn: '7d' }) };
+  if (publicOwner) claims.publicOwner = true;
+  return { user: profile, nama: name, token: jwt.sign(claims, sessionSecret(), { expiresIn: '7d' }) };
 }
 
 const reject = (res, status, message) => res.status(status).json({ error: message, message });
 
 const skemaLogin = Joi.object({
-  email: Joi.string().required(),
+  email: Joi.string().trim().required(),
   password: Joi.string().min(4).required(),
 });
 
@@ -37,17 +48,13 @@ router.post('/login', async (req, res, next) => {
   if (error) return reject(res, 400, error.message);
 
   try {
-    const { rows } = await db.query(
-      selectAccount +
-      " WHERE LOWER(u.email) = LOWER($1) OR LOWER(COALESCE(to_jsonb(u)->>'username', '')) = LOWER($1)" +
-      " ORDER BY (LOWER(u.email) = LOWER($1)) DESC, u.id LIMIT 1",
-      [value.email]
-    );
-    const user = rows[0];
+    let user = await findByLogin(value.email);
+    const publicOwner = db.synthetic === true && !user;
+    if (publicOwner) user = await findByLogin(value.email, true);
     if (!user || user.aktif === false || !(await bcrypt.compare(value.password, user.password_hash))) {
       return reject(res, 401, 'Email atau kata sandi salah.');
     }
-    res.json(session(user));
+    res.json(session(user, publicOwner));
   } catch (e) {
     next(e);
   }
@@ -55,7 +62,8 @@ router.post('/login', async (req, res, next) => {
 
 router.get('/me', authenticated, async (req, res, next) => {
   try {
-    const { rows: [user] } = await db.query(selectAccount + ' WHERE u.id = $1', [req.user.id]);
+    const publicOwner = db.synthetic === true && req.user.publicOwner === true;
+    const { rows: [user] } = await db.query(selectAccount(publicOwner) + ' WHERE u.id = $1', [req.user.id]);
     if (!user || user.aktif === false) return reject(res, 401, 'Akun tidak aktif.');
     res.json({
       id: user.id, nama: user.nama || user.name || 'Pemilik', email: user.email,

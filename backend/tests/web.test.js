@@ -37,6 +37,7 @@ const item = { menuId: 'm1', cooked: 26, sold: 23, leftover: 3 };
 
 beforeEach(() => {
   jest.clearAllMocks();
+  db.synthetic = false;
   process.env.JWT_SECRET = secret;
   store.branches.mockResolvedValue([branch]);
   store.menus.mockResolvedValue([menu]);
@@ -55,6 +56,44 @@ test('login memakai akun database dan mengembalikan profil yang dipakai frontend
     token: expect.any(String),
   }));
   expect(db.query.mock.calls[0][0]).toContain('c.id::text = NULLIF');
+});
+
+test('akun Cabang 1 masuk dan membaca profil di mode demo', async () => {
+  db.synthetic = true;
+  const account = {
+    id: 1, email: 'uji@example.com', role: 'kepala_cabang', cabang_id: 1, nama_cabang: 'Cabang 1',
+    password_hash: await bcrypt.hash('password-uji', 4),
+  };
+  db.query.mockResolvedValueOnce({ rows: [account] }).mockResolvedValueOnce({ rows: [account] });
+
+  const { body } = await request(app).post('/api/v1/auth/login')
+    .send({ email: '  ujiCabang1 ', password: 'password-uji' }).expect(200);
+  const authorization = { Authorization: 'Bearer ' + body.token };
+
+  await request(app).get('/api/v1/auth/me').set(authorization).expect(200)
+    .expect((result) => expect(result.body).toMatchObject({ role: 'kepala_cabang', cabang_id: 1 }));
+  expect(db.query.mock.calls[0]).toEqual([expect.stringContaining('FROM pengguna'), ['ujiCabang1']]);
+  expect(db.query.mock.calls[1][0]).toContain('FROM pengguna');
+
+  db.synthetic = false;
+  await request(app).get('/api/v1/auth/me').set(authorization).expect(401);
+});
+
+test('pemilik operasional masih dapat membuka mode demo', async () => {
+  db.synthetic = true;
+  const owner = {
+    id: 1, email: 'owner@example.com', role: 'pemilik',
+    password_hash: await bcrypt.hash('password-uji', 4),
+  };
+  db.query.mockResolvedValueOnce({ rows: [] })
+    .mockResolvedValueOnce({ rows: [owner] }).mockResolvedValueOnce({ rows: [owner] });
+
+  const { body } = await request(app).post('/api/v1/auth/login')
+    .send({ email: owner.email, password: 'password-uji' }).expect(200);
+  await request(app).get('/api/v1/auth/me')
+    .set('Authorization', 'Bearer ' + body.token).expect(200);
+  expect(db.query.mock.calls[1][0]).toContain('FROM public.pengguna');
+  expect(db.query.mock.calls[2][0]).toContain('FROM public.pengguna');
 });
 
 test('login menolak akun yang dinonaktifkan', async () => {

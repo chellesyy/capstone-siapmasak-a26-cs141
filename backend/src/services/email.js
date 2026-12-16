@@ -2,6 +2,7 @@ const axios = require('axios');
 const db = require('../db');
 
 async function kirimEmail({ jenis, kunciDedupe, cabangId = null, laporanId = null, subject, html }) {
+  if (db.synthetic) return { skipped: true, reason: 'Pengiriman email hanya aktif untuk laporan operasional' };
   const tujuan = process.env.OWNER_EMAIL;
   if (!tujuan) throw new Error('OWNER_EMAIL belum dikonfigurasi');
   let existing;

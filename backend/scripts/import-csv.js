@@ -47,7 +47,10 @@ async function importCsv() {
     await client.query("SELECT pg_advisory_xact_lock(hashtext('siapmasak_demo_seed'))");
     await client.query('CREATE SCHEMA IF NOT EXISTS siapmasak_demo');
     await client.query('SET LOCAL search_path TO siapmasak_demo');
-    for (const name of ['schema.sql', 'web-integration.sql']) {
+    const { rows: [schema] } = await client.query(
+      "SELECT to_regclass('menu_cabang') IS NOT NULL AS has_menu_cabang"
+    );
+    for (const name of ['schema.sql', 'web-integration.sql', 'migration-roles-accounts-email.sql']) {
       await client.query(fs.readFileSync(path.join(dbDir, name), 'utf8'));
     }
     await client.query('ALTER TABLE laporan ALTER COLUMN is_sintetis SET DEFAULT TRUE');
@@ -79,6 +82,14 @@ async function importCsv() {
       FROM baru JOIN sumber USING (cabang_id, tanggal)
       JOIN jsonb_to_recordset($2::jsonb) AS i(laporan_id text, menu_id text, dimasak integer, sisa integer, jam_habis text)
         ON i.laporan_id = sumber.id`, [JSON.stringify(shifted), JSON.stringify(items)]);
+    if (!schema.has_menu_cabang) {
+      await client.query(`
+        INSERT INTO menu_cabang (menu_id, cabang_id)
+        SELECT DISTINCT i.menu_id, l.cabang_id
+        FROM laporan_item i JOIN laporan l ON l.id = i.laporan_id
+        WHERE l.is_sintetis IS TRUE AND i.menu_id IS NOT NULL AND l.cabang_id IS NOT NULL
+        ON CONFLICT (menu_id, cabang_id) DO NOTHING`);
+    }
     const { rows: [counts] } = await client.query(`
       SELECT (SELECT count(*)::int FROM cabang) AS cabang,
              (SELECT count(*)::int FROM menu) AS menu,
