@@ -1,5 +1,5 @@
 /** Gambar cabang nonaktif: bangunan kosong monokrom. Ganti file ini dengan foto sendiri bila ada. */
-export const INACTIVE_BRANCH_IMAGE = '/images/branch-inactive.svg'
+export const INACTIVE_BRANCH_IMAGE = '/images/branch-inactive.webp'
 
 const backendUrl = import.meta.env.VITE_API_URL || ''
 const origin = /^https?:\/\//.test(backendUrl) ? new URL(backendUrl).origin : ''

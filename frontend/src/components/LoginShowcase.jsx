@@ -1,5 +1,5 @@
 import { UtensilsCrossed } from 'lucide-react'
-import culinaryHero from '@/assets/culinary-hero.png'
+import culinaryHero from '@/assets/culinary-hero.webp'
 import { Logo } from '@/components/Layout'
 
 export default function LoginShowcase() {

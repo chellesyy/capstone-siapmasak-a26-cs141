@@ -15,6 +15,78 @@
   .rise { animation: rise .45s cubic-bezier(.2,.7,.2,1) both; }
 }
 .hero-backdrop img { object-position: center top; }
+.food-scene {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 36rem);
+  aspect-ratio: 1.35;
+  justify-self: center;
+}
+.culinary-art { position: absolute; object-fit: contain; pointer-events: none; user-select: none; }
+.food-scene .pucuak { height: 68%; right: -1%; top: 0; z-index: 0; --drift: -14px; }
+.food-scene .ikan { width: 92%; left: 0; bottom: 0; --drift: -34px; }
+.food-scene .asap { height: 40%; left: 49%; top: 0; --drift: -58px; }
+@media (min-width: 1024px) {
+  .food-scene {
+    width: min(100%, 75rem);
+    aspect-ratio: 4;
+  }
+  .food-scene .pucuak { height: 80%; right: 15%; top: 0; --drift: -14px; }
+  .food-scene .ikan { width: 37.5%; left: 32%; bottom: 0; --drift: -34px; }
+  .food-scene .asap { height: 48%; left: 53%; top: 0; --drift: -58px; }
+}
+.food-scene .ikan { z-index: 1; }
+.food-scene .asap { z-index: 2; }
+.culinary-art.kipas { width: 29%; right: -4%; top: -5%; z-index: 2; rotate: 9deg; --drift: -21px; }
+.menu-heading { display: grid; grid-template-columns: minmax(0, 1fr) clamp(6.5rem, 14vw, 12rem); align-items: end; row-gap: 0.5rem; }
+.menu-art { position: relative; grid-column: 2; grid-row: 1 / span 2; align-self: center; width: 100%; aspect-ratio: 2; pointer-events: none; }
+.menu-art .cobek { width: 78%; bottom: 0; left: 0; --drift: -12px; }
+.menu-art .cabai { width: 39%; right: 0; top: 0; --drift: -30px; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .culinary-art {
+      animation: food-drift linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+  }
+}
+@keyframes food-drift {
+  from { translate: 0 calc(-1 * var(--drift)); }
+  to { translate: 0 var(--drift); }
+}
+.songket-band {
+  position: relative;
+  overflow: hidden;
+  height: 38px;
+  background: #194b3e;
+  border-block: 3px double #c6a667;
+}
+.songket-band span {
+  position: absolute;
+  inset: 5px -96px;
+  color: #e6c57e;
+  background:
+    repeating-linear-gradient(45deg, transparent 0 7px, currentColor 7px 8px, transparent 8px 17px),
+    repeating-linear-gradient(-45deg, transparent 0 7px, currentColor 7px 8px, transparent 8px 17px);
+  border-block: 1px solid currentColor;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-backdrop img {
+      animation: facade-drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 800px;
+    }
+    .songket-band span {
+      animation: weave-drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 1200px;
+    }
+  }
+}
+@keyframes facade-drift { to { transform: translateY(min(14vh, 105px)); } }
+@keyframes weave-drift { from { transform: translateX(-64px); } to { transform: translateX(64px); } }
 .hero-backdrop::after {
   content: '';
   position: absolute;
@@ -27,7 +99,7 @@
 @media (max-width: 767px) {
   .hero-backdrop::after {
     background:
-      linear-gradient(to right, rgb(251 250 247 / .98) 0%, rgb(251 250 247 / .84) 38%, rgb(251 250 247 / .5) 70%, rgb(251 250 247 / .18) 100%),
+      linear-gradient(to right, #FBFAF7 0%, rgb(251 250 247 / .99) 55%, rgb(251 250 247 / .94) 78%, rgb(251 250 247 / .62) 100%),
       linear-gradient(to bottom, rgb(251 250 247 / .12) 0%, transparent 24%, transparent 68%, #FBFAF7 100%);
   }
 }

@@ -1,15 +1,15 @@
-import { useEffect, useRef } from 'react'
-import { ArrowRight, ArrowUpRight, BadgeCheck, Fish, Leaf, MapPin, UtensilsCrossed } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, ArrowUpRight, BadgeCheck, Fish, MapPin, Music2, Pause, Play } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { api } from '@/api'
 import { sessionStore } from '@/api/client'
 import { ErrorState, useApi } from '@/components/common'
 import { CardGridSkeleton } from '@/components/skeletons'
-import heroEntranceImage from '@/assets/hero-entrance.png'
-import logo from '@/assets/logo.png'
-import heroImage from '@/assets/beranda-hero.jpg'
-import menuImage from '@/assets/culinary-hero.png'
-import khatibPhoto from '@/assets/landing/khatib-sulaiman.jpg'
+import heroEntranceImage from '@/assets/hero-entrance.webp'
+import logo from '@/assets/logo.webp'
+import heroImage from '@/assets/beranda-hero.webp'
+import menuImage from '@/assets/culinary-hero.webp'
+import khatibPhoto from '@/assets/landing/khatib-sulaiman.webp'
 import { rupiah } from '@/lib/format'
 
 const menuDetails = {
@@ -22,11 +22,15 @@ const menuDetails = {
   'Gulai Tunjang': ['Olahan tunjang dengan kuah gulai rempah.', '48% 25%'],
 }
 const categoryLabels = { daging: 'Olahan daging', ayam: 'Olahan ayam', ikan: 'Olahan ikan', telur: 'Olahan telur' }
+const musicTracks = [
+  { id: 'produk-timur', label: 'Produk Timur', src: '/audio/produk-timur.mp3' },
+  { id: 'tabola-bale', label: 'Tabola Bale', src: '/audio/tabola-bale.mp3' },
+]
 const branches = [
   {
     name: 'Khatib Sulaiman', label: 'Cabang induk · Padang Utara', address: 'Jl. Khatib Sulaiman, Lolong Belanti, Kota Padang',
     destination: '-0.9192193,100.3606972', photo: khatibPhoto, position: '50% 58%',
-    alt: 'Ikan dibakar di panggangan rumah makan Khatib Sulaiman',
+    alt: 'Ikan dibakar di panggangan Pondok Ikan Bakar Khatib Sulaiman',
     source: 'Google Maps', sourceUrl: 'https://www.google.com/maps?cid=295169516020596003',
   },
   { name: 'Veteran', label: 'Cabang 2' },
@@ -45,7 +49,7 @@ function BranchCard({ branch, index }) {
       </div>}
       <div className="flex flex-1 flex-col p-5">
         <p className="text-xs font-bold text-emerald">{branch.label}</p>
-        <h3 className="mt-1 text-xl font-extrabold tracking-tight text-[#4B2D20]">{branch.name}</h3>
+        <h3 className="mt-1 text-xl font-extrabold tracking-tight text-[#A6591C]">{branch.name}</h3>
         <p className="mb-4 mt-2 flex items-start gap-2 text-sm leading-5 text-soft">
           <MapPin size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald" />
           {branch.address ?? 'Padang, Sumatera Barat'}
@@ -59,26 +63,85 @@ function BranchCard({ branch, index }) {
   )
 }
 
-function LocationSeal() {
-  return (
-    <div className="grid h-[5.5rem] w-[5.5rem] shrink-0 rotate-[-9deg] place-items-center rounded-full border-[3px] border-dashed border-coral bg-[#FFF1EC] text-center text-[#A74332] shadow-card sm:h-24 sm:w-24">
-      <span className="text-[9px] font-extrabold uppercase leading-tight tracking-[0.12em] sm:text-[10px]">
-        Kuliner khas
-        <strong className="mt-1 block text-sm tracking-normal sm:text-base">Padang</strong>
-      </span>
-    </div>
-  )
-}
-
 function RestaurantBrand() {
   return (
     <span className="flex items-center gap-2.5">
       <img src={logo} alt="" className="h-10 w-10 shrink-0 object-contain sm:h-12 sm:w-12" />
       <span className="leading-tight">
-        <span className="hidden text-[9px] font-bold text-soft sm:block sm:text-[10px]">RUMAH MAKAN IKAN BAKAR</span>
+        <span className="hidden text-[9px] font-bold text-soft sm:block sm:text-[10px]">PONDOK IKAN BAKAR</span>
         <span className="block text-xs font-extrabold tracking-tight text-forest sm:text-sm md:text-base">Khatib Sulaiman</span>
       </span>
     </span>
+  )
+}
+
+function HeaderMusicPlayer() {
+  const [selectedTrack, setSelectedTrack] = useState(musicTracks[0].id)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [error, setError] = useState('')
+  const audioRef = useRef(null)
+  const track = musicTracks.find(({ id }) => id === selectedTrack)
+
+  const handleTrackChange = (event) => {
+    audioRef.current?.pause()
+    if (audioRef.current) audioRef.current.currentTime = 0
+    setSelectedTrack(event.target.value)
+    setIsPlaying(false)
+    setError('')
+  }
+
+  const togglePlayback = async () => {
+    const audio = audioRef.current
+    if (!audio) return
+    if (!audio.paused) {
+      audio.pause()
+      setIsPlaying(false)
+      return
+    }
+    try {
+      await audio.play()
+      setIsPlaying(true)
+      setError('')
+    } catch {
+      setIsPlaying(false)
+      setError('Lagu tidak dapat diputar. Coba pilih lagu lain.')
+    }
+  }
+
+  return (
+    <div className="relative flex h-11 items-center gap-1 rounded-full border border-forest/10 bg-white/90 p-1 shadow-card backdrop-blur">
+      <Music2 size={16} aria-hidden="true" className="ml-1 shrink-0 text-forest" />
+      <label htmlFor="header-music-track" className="sr-only">Pilih musik</label>
+      <select
+        id="header-music-track"
+        value={selectedTrack}
+        onChange={handleTrackChange}
+        className="h-9 w-[6.5rem] min-w-0 bg-transparent text-xs font-bold text-forest outline-none sm:w-28"
+      >
+        {musicTracks.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+      </select>
+      <button
+        type="button"
+        onClick={togglePlayback}
+        aria-label={isPlaying ? 'Jeda musik' : 'Putar musik'}
+        aria-pressed={isPlaying}
+        className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-forest text-white transition hover:bg-emerald focus-visible:outline-offset-2"
+      >
+        {isPlaying ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+      </button>
+      <audio
+        ref={audioRef}
+        src={track.src}
+        preload="none"
+        className="hidden"
+        onEnded={() => setIsPlaying(false)}
+        onError={() => {
+          setIsPlaying(false)
+          setError('File musik tidak dapat dimuat.')
+        }}
+      />
+      {error && <span role="alert" className="absolute right-0 top-full z-30 mt-2 w-56 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-red-700 shadow-card">{error}</span>}
+    </div>
   )
 }
 
@@ -114,8 +177,7 @@ export default function LandingPage() {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add('is-visible')
-        } else {
-          entry.target.classList.remove('is-visible')
+          observer.unobserve(entry.target)
         }
       })
     }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' })
@@ -129,75 +191,66 @@ export default function LandingPage() {
       <div aria-hidden="true" className="hero-backdrop pointer-events-none absolute right-0 top-0 z-0 h-dvh w-full overflow-hidden sm:w-[88%] lg:w-[60%]">
         <img src={heroEntranceImage} alt="" className="h-full w-full object-cover" />
       </div>
-      <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between gap-2 px-5 py-4 sm:gap-4 sm:px-8 sm:py-5 lg:px-12">
-        <Link to="/" aria-label="Rumah Makan Ikan Bakar Khatib Sulaiman, beranda" className="rounded-full px-0 py-2 sm:px-3">
+      <header className="relative z-10 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:flex-nowrap sm:gap-4 sm:px-8 sm:py-5 lg:px-12">
+        <Link to="/" aria-label="Pondok Makan Ikan Bakar Khatib Sulaiman, beranda" className="min-w-0 rounded-full px-0 py-2 sm:px-3">
           <RestaurantBrand />
         </Link>
-        <nav aria-label="Navigasi utama" className="hidden items-center gap-8 text-sm font-bold text-soft md:flex">
+        <nav aria-label="Navigasi utama" className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-8 whitespace-nowrap text-sm font-bold text-soft md:flex">
           <a href="#menu" className="transition hover:text-forest">Menu</a>
           <a href="#tentang" className="transition hover:text-forest">Tentang Kami</a>
-          <a href="#pemilik" className="transition hover:text-forest">Pemilik</a>
           <a href="#cabang" className="transition hover:text-forest">Cabang</a>
         </nav>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <a href="#menu" className="hidden h-11 items-center gap-2 rounded-full border border-forest/20 bg-[#FBFAF7]/55 px-4 text-sm font-bold text-forest backdrop-blur-sm transition hover:border-forest lg:inline-flex">
-            <UtensilsCrossed size={16} /> Jelajahi Menu
-          </a>
-          <Link to={managerPath} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-forest px-3 text-xs font-bold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-emerald sm:gap-2 sm:px-5 sm:text-sm">
+        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          <HeaderMusicPlayer />
+          <Link to={managerPath} className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-forest px-3 text-xs font-bold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-emerald sm:gap-2 sm:px-5 sm:text-sm">
             {managerLabel} <ArrowRight size={16} className="hidden sm:block" />
           </Link>
         </div>
       </header>
 
       <main className="relative z-10">
-        <section id="andalan" className="relative isolate mx-auto grid max-w-7xl items-center gap-8 px-5 pb-14 pt-5 sm:px-8 sm:pb-20 lg:min-h-[590px] lg:grid-cols-2 lg:gap-10 lg:px-12 lg:pb-20 lg:pt-8">
-          <div aria-hidden="true" className="pointer-events-none absolute -left-32 top-5 -z-10 h-80 w-80 rounded-full border border-[#E8E7DF] sm:h-[28rem] sm:w-[28rem]" />
-          <div aria-hidden="true" className="pointer-events-none absolute -left-20 top-16 -z-10 h-64 w-64 rounded-full border border-[#EFEEE8] sm:h-96 sm:w-96" />
-
-          <div className="scroll-reveal relative z-10" data-reveal="left">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-2 rounded-full bg-[#E7F1E5] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.1em] text-forest">
-                <Leaf size={15} /> UMKM kuliner Padang
-              </span>
-              <span className="rounded-sm border-2 border-coral px-2 py-1 text-[10px] font-black uppercase tracking-[0.1em] text-coral sm:text-xs">
-                Ikan bakar &amp; lauk Minang
-              </span>
-            </div>
+        <section id="andalan" className="relative isolate mx-auto grid max-w-7xl items-center gap-8 px-5 pb-14 pt-5 sm:px-8 sm:pb-20 lg:min-h-[760px] lg:grid-cols-2 lg:gap-x-10 lg:gap-y-0 lg:px-12 lg:pb-0 lg:pt-8">
+          <div className="relative z-10">
+            <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[.18em] text-forest">
+              <span aria-hidden="true" className="h-px w-9 bg-[#AB732A]" /> Ikan bakar khas Padang
+            </p>
 
             <div className="mt-5 flex flex-wrap items-start justify-between gap-3 sm:mt-7 lg:justify-start lg:gap-5">
               <h1 className="max-w-[13ch] flex-1 basis-[15rem] text-[clamp(2.25rem,8vw,5.6rem)] font-extrabold leading-[0.94] tracking-[-0.06em]">
-                <span className="block text-[#E59A27] [text-shadow:0_3px_4px_rgba(75,45,32,0.22)]">Rasa Minang,</span>
+                <span className="block text-[#A6591C]">Rasa Minang,</span>
                 <span className="block text-forest">hangat</span>
                 <span className="block text-forest">bersama.</span>
               </h1>
-              <div className="lg:hidden"><LocationSeal /></div>
+
             </div>
 
             <p className="mt-5 max-w-lg text-sm leading-6 text-soft sm:mt-6 sm:text-base sm:leading-7">
-              Rumah Makan Ikan Bakar Khatib Sulaiman menyajikan ikan bakar dan aneka lauk bercita rasa Minang untuk dinikmati bersama keluarga.
+              Pondok Makan Ikan Bakar Khatib Sulaiman menyajikan ikan bakar dan aneka lauk bercita rasa Minang untuk dinikmati bersama keluarga.
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <a href="#menu" className="inline-flex h-12 items-center gap-2 rounded-full bg-[#4B2D20] px-5 text-sm font-extrabold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-forest sm:px-6">
-                Pilih Menu <ArrowRight size={17} />
-              </a>
-              <Link to={managerPath} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-[#4B2D20] bg-white/70 px-5 text-sm font-extrabold text-[#4B2D20] transition hover:bg-[#4B2D20] hover:text-white sm:px-6">
-                {managerLabel}
-              </Link>
-            </div>
-
-            <a href="#cabang" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-forest hover:underline">
+            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+              <a href="#menu" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-forest px-5 text-sm font-bold text-white hover:bg-emerald">Lihat menu <ArrowRight size={16} /></a>
+            <a href="#cabang" className=" inline-flex min-h-11 items-center gap-2 text-sm font-bold text-forest hover:underline">
               <MapPin size={16} aria-hidden="true" className="shrink-0 text-emerald" /> Lihat lokasi cabang
             </a>
+            </div>
           </div>
 
-          <div className="scroll-reveal absolute right-8 top-8 z-10 hidden lg:block" data-reveal="right"><LocationSeal /></div>
+
+          <div className="food-scene lg:col-span-2" aria-hidden="true">
+            <img alt="" aria-hidden="true" className="culinary-art pucuak" src="/images/ilustrasi/pucuak.webp" />
+            <img alt="" aria-hidden="true" className="culinary-art ikan" src="/images/ilustrasi/ikan.webp" />
+            <img alt="" aria-hidden="true" className="culinary-art asap" src="/images/ilustrasi/asap.webp" />
+          </div>
         </section>
+
+        <div className="songket-band" aria-hidden="true"><span /></div>
 
         <section id="tentang" className="bg-[#F3F4EC] px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
           <div className="mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-2 lg:gap-14">
             <div className="scroll-reveal relative mx-auto w-full max-w-[560px]" data-reveal="left">
               <div aria-hidden="true" className="absolute -inset-3 rotate-2 rounded-[30px] bg-[#DDE8D8]" />
+              <img alt="" aria-hidden="true" className="culinary-art kipas" src="/images/ilustrasi/kipas.webp" />
               <img src={khatibPhoto} alt="Deretan ikan yang dibakar di Pondok Ikan Bakar Khatib Sulaiman" className="relative aspect-[4/3] w-full rounded-[26px] border-[7px] border-white object-cover object-[50%_54%] shadow-lift sm:border-[9px]" loading="lazy" decoding="async" />
               <div className="absolute -bottom-3 right-2 flex items-center gap-2 rounded-2xl bg-white px-4 py-3 shadow-card sm:right-5">
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#E7F1E5] text-forest"><Fish size={19} /></span>
@@ -206,33 +259,18 @@ export default function LandingPage() {
             </div>
             <div className="scroll-reveal pt-3 lg:pt-0" data-reveal="right">
               <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald">Cerita kami</p>
-              <h2 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-[#4B2D20] sm:text-4xl">
-                Rumah Makan Ikan Bakar Khatib Sulaiman, hangatnya rasa Nusantara
+              <h2 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-[#A6591C] sm:text-4xl">
+                Pondok Makan Ikan Bakar Khatib Sulaiman, hangatnya rasa Nusantara
               </h2>
               <p className="mt-5 text-sm leading-7 text-soft sm:text-base">
-                Rumah Makan Ikan Bakar Khatib Sulaiman adalah usaha kuliner UMKM yang menghadirkan sajian ikan dan aneka lauk dengan cita rasa rumahan. Kami ingin setiap hidangan terasa akrab, mengenyangkan, dan nikmat disantap bersama keluarga.
+                Pondok Makan Ikan Bakar Khatib Sulaiman adalah usaha kuliner UMKM yang menghadirkan sajian ikan dan aneka lauk dengan cita rasa rumahan. Kami ingin setiap hidangan terasa akrab, mengenyangkan, dan nikmat disantap bersama keluarga.
               </p>
               <p className="mt-3 text-sm leading-7 text-soft sm:text-base">
                 Selain olahan ikan, tersedia pilihan ayam, daging, dan lauk bercita rasa Nusantara. Pilih menu favoritmu dan dukung usaha kuliner lokal.
               </p>
-              <a href="#menu" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#4B2D20] px-5 text-sm font-extrabold text-white transition hover:bg-forest">
+              <a href="#menu" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#E59A27] px-5 text-sm font-extrabold text-white transition hover:bg-forest">
                 Lihat semua menu <ArrowRight size={17} />
               </a>
-            </div>
-          </div>
-        </section>
-
-        <section id="pemilik" className="bg-[#FBFAF7] px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
-          <div className="mx-auto max-w-7xl">
-            <div className="scroll-reveal grid gap-5 rounded-[26px] border border-[#E8E7DF] bg-[#F3F4EC] p-5 sm:p-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-10" data-reveal="up">
-              <div>
-                <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald">Mengenal pemilik</p>
-                <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-forest sm:text-3xl">Pak Zakrimal</h2>
-                <p className="mt-1 text-sm font-semibold text-soft">Pemilik Rumah Makan Ikan Bakar Khatib Sulaiman</p>
-              </div>
-              <p className="max-w-2xl text-sm leading-7 text-soft sm:text-base">
-                Pak Zakrimal mengelola usaha kuliner yang menghadirkan ikan bakar dan aneka lauk bercita rasa Minang untuk dinikmati bersama.
-              </p>
             </div>
           </div>
         </section>
@@ -241,7 +279,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-7xl">
             <div className="scroll-reveal max-w-2xl" data-reveal="up">
               <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald">Kehadiran kami</p>
-              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#4B2D20] sm:text-3xl">Cabang di Padang</h2>
+              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#A6591C] sm:text-3xl">Cabang di Padang</h2>
               <p className="mt-3 text-sm leading-6 text-soft sm:text-base">
                 Temukan Pondok Ikan Bakar Khatib Sulaiman di Kota Padang.
               </p>
@@ -262,15 +300,16 @@ export default function LandingPage() {
 
         <section id="menu" className="relative bg-white px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
           <div className="mx-auto max-w-7xl">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="scroll-reveal" data-reveal="left">
+            <div className="menu-heading gap-x-4">
+              <div className="scroll-reveal col-start-1 row-start-1" data-reveal="left">
                 <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald">Dimasak dengan cita rasa rumahan</p>
-                <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#4B2D20] sm:text-3xl">Semua menu kami</h2>
+                <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#A6591C] sm:text-3xl">Semua menu kami</h2>
               </div>
-              <span className="scroll-reveal inline-flex items-center gap-2 pb-1 text-xs font-semibold text-soft sm:text-sm" data-reveal="right">
+              <span className="scroll-reveal col-start-1 row-start-2 inline-flex items-center gap-2 pb-1 text-xs font-semibold text-soft sm:text-sm" data-reveal="right">
                 <BadgeCheck size={17} className="text-emerald" />
                 {menuState.error ? 'Menu gagal dimuat' : menuState.data ? `${menu.length} menu tersedia` : 'Memuat menu…'}
               </span>
+              <div className="menu-art col-start-2 row-span-2" aria-hidden="true"><img alt="" aria-hidden="true" className="culinary-art cobek" src="/images/ilustrasi/cobek.webp" /><img alt="" aria-hidden="true" className="culinary-art cabai" src="/images/ilustrasi/cabai.webp" /></div>
             </div>
 
             {menuState.error
@@ -313,7 +352,6 @@ export default function LandingPage() {
       <footer className="scroll-reveal mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8 lg:px-12" data-reveal="up">
         <RestaurantBrand />
         <p className="text-xs font-semibold text-soft">Sajian Nusantara, hangat untuk dinikmati bersama.</p>
-        <Link to={managerPath} className="text-xs font-extrabold text-forest hover:text-emerald">{signedIn ? managerLabel : 'Masuk ke SiapMasak'} <ArrowRight size={14} className="ml-1 inline" /></Link>
       </footer>
     </div>
   )
