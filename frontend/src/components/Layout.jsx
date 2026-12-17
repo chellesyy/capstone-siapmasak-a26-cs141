@@ -9,12 +9,12 @@ import { dateLabel, isoDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const nav = [
-  ['/', 'Beranda', Home], ['/rincian-cabang', 'Rincian Cabang', Store], ['/grafik', 'Grafik', BarChart3], ['/rencana', 'Rencana', ChefHat],
+  ['/beranda', 'Beranda', Home], ['/rincian-cabang', 'Rincian Cabang', Store], ['/grafik', 'Grafik', BarChart3], ['/rencana', 'Rencana', ChefHat],
   ['/tempel', 'Tempel', ClipboardPaste], ['/data-master/menu', 'Data Master', Database, '/data-master'],
   ['/operasional', 'Operasional', Inbox],
 ]
 const branchNav = [
-  ['/', 'Beranda', Home], ['/rincian-cabang', 'Laporan Cabang', Store],
+  ['/beranda', 'Beranda', Home], ['/rincian-cabang', 'Laporan Cabang', Store],
   ['/menu-cabang', 'Menu Cabang', Salad], ['/tempel', 'Input Laporan', ClipboardPaste],
   ['/rencana', 'Rencana Masak', ChefHat],
 ]
@@ -44,8 +44,8 @@ export default function Layout() {
     if (!window.matchMedia('(min-width: 1024px)').matches) setSidebarOpen(false)
   }, [pathname])
   // Sesi hanya berakhir setelah pengguna menekan "Ya, Keluar" di modal konfirmasi.
-  const logout = () => { sessionStore.set(null); setAskLogout(false); go('/login', { replace: true }) }
-  const isActive = (to, base) => base ? pathname.startsWith(base) : to === '/' ? pathname === '/' || pathname.startsWith('/cabang/') : pathname === to
+  const logout = () => { sessionStore.set(null); setAskLogout(false); go('/', { replace: true }) }
+  const isActive = (to, base) => pathname === to || (base && pathname.startsWith(base)) || (to === '/beranda' && pathname.startsWith('/cabang/'))
   return (
     <div className={cn('min-h-dvh transition-[padding] duration-200', sidebarOpen ? 'lg:pl-72' : 'lg:pl-24')}>
       {sidebarOpen && <button type="button" aria-label="Tutup navigasi" onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-40 bg-ink/30 lg:hidden" />}

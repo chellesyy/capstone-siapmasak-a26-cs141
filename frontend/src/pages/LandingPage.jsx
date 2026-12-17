@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { ArrowRight, ArrowUpRight, BadgeCheck, Fish, Leaf, MapPin, UtensilsCrossed } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { api } from '@/api'
+import { sessionStore } from '@/api/client'
 import { ErrorState, useApi } from '@/components/common'
 import { CardGridSkeleton } from '@/components/skeletons'
 import heroEntranceImage from '@/assets/hero-entrance.png'
@@ -83,6 +84,9 @@ function RestaurantBrand() {
 
 export default function LandingPage() {
   const landingRef = useRef(null)
+  const signedIn = Boolean(sessionStore.get())
+  const managerPath = signedIn ? '/beranda' : '/login'
+  const managerLabel = signedIn ? 'Buka Dashboard' : 'Login Pengelola'
   const menuState = useApi(() => api.landingMenus(), [])
   const menu = (menuState.data ?? []).map((item) => {
     const details = menuDetails[item.name]
@@ -139,8 +143,8 @@ export default function LandingPage() {
           <a href="#menu" className="hidden h-11 items-center gap-2 rounded-full border border-forest/20 bg-[#FBFAF7]/55 px-4 text-sm font-bold text-forest backdrop-blur-sm transition hover:border-forest lg:inline-flex">
             <UtensilsCrossed size={16} /> Jelajahi Menu
           </a>
-          <Link to="/login" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-forest px-3 text-xs font-bold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-emerald sm:gap-2 sm:px-5 sm:text-sm">
-            Login Pengelola <ArrowRight size={16} className="hidden sm:block" />
+          <Link to={managerPath} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-forest px-3 text-xs font-bold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-emerald sm:gap-2 sm:px-5 sm:text-sm">
+            {managerLabel} <ArrowRight size={16} className="hidden sm:block" />
           </Link>
         </div>
       </header>
@@ -177,8 +181,8 @@ export default function LandingPage() {
               <a href="#menu" className="inline-flex h-12 items-center gap-2 rounded-full bg-[#4B2D20] px-5 text-sm font-extrabold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-forest sm:px-6">
                 Pilih Menu <ArrowRight size={17} />
               </a>
-              <Link to="/login" className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-[#4B2D20] bg-white/70 px-5 text-sm font-extrabold text-[#4B2D20] transition hover:bg-[#4B2D20] hover:text-white sm:px-6">
-                Login Pengelola
+              <Link to={managerPath} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-[#4B2D20] bg-white/70 px-5 text-sm font-extrabold text-[#4B2D20] transition hover:bg-[#4B2D20] hover:text-white sm:px-6">
+                {managerLabel}
               </Link>
             </div>
 
@@ -309,7 +313,7 @@ export default function LandingPage() {
       <footer className="scroll-reveal mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8 lg:px-12" data-reveal="up">
         <RestaurantBrand />
         <p className="text-xs font-semibold text-soft">Sajian Nusantara, hangat untuk dinikmati bersama.</p>
-        <Link to="/login" className="text-xs font-extrabold text-forest hover:text-emerald">Masuk ke SiapMasak <ArrowRight size={14} className="ml-1 inline" /></Link>
+        <Link to={managerPath} className="text-xs font-extrabold text-forest hover:text-emerald">{signedIn ? managerLabel : 'Masuk ke SiapMasak'} <ArrowRight size={14} className="ml-1 inline" /></Link>
       </footer>
     </div>
   )

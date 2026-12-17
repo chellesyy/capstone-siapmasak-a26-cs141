@@ -20,9 +20,7 @@ import ManajemenAkun from './pages/ManajemenAkun'
 function Private() {
   const loc = useLocation()
   if (sessionStore.get()) return <Layout key="app" />
-  return loc.pathname === '/'
-    ? <LandingPage />
-    : <Navigate to="/login" replace state={{ from: loc.pathname }} />
+  return <Navigate to="/login" replace state={{ from: loc.pathname }} />
 }
 function OwnerOnly({ children }) {
   return sessionStore.get()?.user?.role === 'pemilik'
@@ -37,9 +35,10 @@ function BranchOnly({ children }) {
 export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<Login />} />
       <Route element={<Private />}>
-        <Route index element={<Beranda />} />
+        <Route path="beranda" element={<Beranda />} />
         <Route path="akun" element={<Akun />} />
         <Route path="manajemen-akun" element={<OwnerOnly><ManajemenAkun /></OwnerOnly>} />
         <Route path="grafik" element={<OwnerOnly><Grafik /></OwnerOnly>} />

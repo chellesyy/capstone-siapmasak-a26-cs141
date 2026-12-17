@@ -66,7 +66,7 @@ export default function Login() {
     setError('')
     try {
       sessionStore.set(await api.login(form))
-      go(loc.state?.from || '/', { replace: true })
+      go(loc.state?.from || '/beranda', { replace: true })
     } catch (err) {
       setError(err.response?.data?.message || 'Tidak bisa masuk. Coba lagi.')
       setBusy(false)

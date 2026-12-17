@@ -119,7 +119,7 @@ export default function CabangDetail({ idOverride, hideBack = false, hideFilters
 
   const back = hideBack ? null : <Link to="/rincian-cabang" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-emerald"><ArrowLeft size={17} />Pantauan cabang</Link>
   if (branches.error) return <>{back}<ErrorState message={branches.error} onRetry={branches.reload} /></>
-  if (branches.data && !branch) return <>{back}<EmptyState title="Cabang tidak ditemukan" text="Cabang ini mungkin sudah tidak ada." className="mt-2"><Button asChild><Link to="/">Kembali ke Beranda</Link></Button></EmptyState></>
+  if (branches.data && !branch) return <>{back}<EmptyState title="Cabang tidak ditemukan" text="Cabang ini mungkin sudah tidak ada." className="mt-2"><Button asChild><Link to="/beranda">Kembali ke Beranda</Link></Button></EmptyState></>
 
   return (<>
     {back}
