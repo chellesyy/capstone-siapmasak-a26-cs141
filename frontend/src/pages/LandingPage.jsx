@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { ArrowRight, BadgeCheck, Fish, Leaf, MapPin, UtensilsCrossed } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import logo from '@/assets/logo.png'
-import heroRestoranImage from '@/assets/hero-restoran.jpg'
+import heroRestoranImage from '@/assets/hero-entrance.png'
 import heroImage from '@/assets/beranda-hero.jpg'
 import menuImage from '@/assets/culinary-hero.png'
 import menuData from '@/mocks/menus.json'
@@ -135,7 +135,7 @@ export default function LandingPage() {
 
           <div className="scroll-reveal relative mx-auto w-full max-w-[620px] lg:ml-auto" data-reveal="right">
             <div className="relative mx-auto aspect-square w-full max-w-[580px] overflow-hidden rounded-full border-[7px] border-white bg-[#0F473A] shadow-lift sm:border-[10px]">
-              <img src={heroRestoranImage} alt="Kolase foto Rumah Makan Pondok Ikan Bakar Khatib Sulaiman" className="h-full w-full object-cover" />
+              <img src={heroRestoranImage} alt="Pintu masuk Rumah Makan Pondok Ikan Bakar Khatib Sulaiman" className="h-full w-full object-cover" />
             </div>
             <div className="absolute right-0 top-2 hidden lg:block"><LocationSeal /></div>
           </div>
