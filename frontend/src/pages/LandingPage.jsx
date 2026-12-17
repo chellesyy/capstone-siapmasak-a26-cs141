@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { ArrowRight, BadgeCheck, Fish, Leaf, MapPin, UtensilsCrossed } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import heroEntranceImage from '@/assets/hero-entrance.png'
 import logo from '@/assets/logo.png'
-import heroRestoranImage from '@/assets/hero-entrance.png'
 import heroImage from '@/assets/beranda-hero.jpg'
 import menuImage from '@/assets/culinary-hero.png'
 import menuData from '@/mocks/menus.json'
@@ -43,7 +43,7 @@ function LocationSeal() {
 function RestaurantBrand() {
   return (
     <span className="flex items-center gap-2.5">
-      <img src={logo} alt="" className="h-11 w-11 shrink-0 object-contain sm:h-12 sm:w-12" />
+      <img src={logo} alt="" className="h-10 w-10 shrink-0 object-contain sm:h-12 sm:w-12" />
       <span className="leading-tight">
         <span className="block text-[9px] font-bold text-soft sm:text-[10px]">RUMAH MAKAN IKAN BAKAR</span>
         <span className="block text-sm font-extrabold tracking-tight text-forest sm:text-base">Khatib Sulaiman</span>
@@ -80,9 +80,12 @@ export default function LandingPage() {
   }, [])
 
   return (
-    <div ref={landingRef} className="min-h-dvh overflow-hidden bg-[#FBFAF7] text-ink">
+    <div ref={landingRef} className="relative isolate min-h-dvh overflow-hidden bg-[#FBFAF7] text-ink">
+      <div aria-hidden="true" className="hero-backdrop pointer-events-none absolute right-0 top-0 z-0 h-dvh w-full overflow-hidden sm:w-[88%] lg:w-[60%]">
+        <img src={heroEntranceImage} alt="" className="h-full w-full object-cover" />
+      </div>
       <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 sm:px-8 lg:px-12">
-        <Link to="/" aria-label="Rumah Makan Ikan Bakar Khatib Sulaiman, beranda" className="rounded-full bg-white px-3 py-2 shadow-card">
+        <Link to="/" aria-label="Rumah Makan Ikan Bakar Khatib Sulaiman, beranda" className="rounded-full px-3 py-2">
           <RestaurantBrand />
         </Link>
         <nav aria-label="Navigasi utama" className="hidden items-center gap-8 text-sm font-bold text-soft md:flex">
@@ -91,7 +94,7 @@ export default function LandingPage() {
           <a href="#cabang" className="transition hover:text-forest">Cabang</a>
         </nav>
         <div className="flex items-center gap-2 sm:gap-3">
-          <a href="#menu" className="hidden h-11 items-center gap-2 rounded-full border border-forest/15 bg-white px-4 text-sm font-bold text-forest transition hover:border-forest sm:inline-flex">
+          <a href="#menu" className="hidden h-11 items-center gap-2 rounded-full border border-forest/20 bg-[#FBFAF7]/55 px-4 text-sm font-bold text-forest backdrop-blur-sm transition hover:border-forest sm:inline-flex">
             <UtensilsCrossed size={16} /> Jelajahi Menu
           </a>
           <Link to="/login" className="inline-flex h-11 items-center gap-2 rounded-full bg-forest px-5 text-sm font-bold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-emerald">
@@ -100,7 +103,7 @@ export default function LandingPage() {
         </div>
       </header>
 
-      <main>
+      <main className="relative z-10">
         <section id="andalan" className="relative isolate mx-auto grid max-w-7xl items-center gap-8 px-5 pb-14 pt-5 sm:px-8 sm:pb-20 lg:min-h-[590px] lg:grid-cols-2 lg:gap-10 lg:px-12 lg:pb-20 lg:pt-8">
           <div aria-hidden="true" className="pointer-events-none absolute -left-32 top-5 -z-10 h-80 w-80 rounded-full border border-[#E8E7DF] sm:h-[28rem] sm:w-[28rem]" />
           <div aria-hidden="true" className="pointer-events-none absolute -left-20 top-16 -z-10 h-64 w-64 rounded-full border border-[#EFEEE8] sm:h-96 sm:w-96" />
@@ -117,8 +120,9 @@ export default function LandingPage() {
 
             <div className="mt-5 flex items-center justify-between gap-4 sm:mt-7 lg:justify-start lg:gap-5">
               <h1 className="max-w-[13ch] text-[clamp(2.8rem,8vw,5.6rem)] font-extrabold leading-[0.94] tracking-[-0.06em]">
-                <span className="text-[#E59A27] [text-shadow:0_3px_4px_rgba(75,45,32,0.22)]">Rasa Minang,</span>
-                <span className="block text-forest">hangat bersama.</span>
+                <span className="block text-[#E59A27] [text-shadow:0_3px_4px_rgba(75,45,32,0.22)]">Rasa Minang,</span>
+                <span className="block text-forest">hangat</span>
+                <span className="block text-forest">bersama.</span>
               </h1>
               <div className="lg:hidden"><LocationSeal /></div>
             </div>
@@ -133,12 +137,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="scroll-reveal relative mx-auto w-full max-w-[620px] lg:ml-auto" data-reveal="right">
-            <div className="relative mx-auto aspect-square w-full max-w-[580px] overflow-hidden rounded-full border-[7px] border-white bg-[#0F473A] shadow-lift sm:border-[10px]">
-              <img src={heroRestoranImage} alt="Pintu masuk Rumah Makan Pondok Ikan Bakar Khatib Sulaiman" className="h-full w-full object-cover" />
-            </div>
-            <div className="absolute right-0 top-2 hidden lg:block"><LocationSeal /></div>
-          </div>
+          <div className="scroll-reveal absolute right-8 top-8 z-10 hidden lg:block" data-reveal="right"><LocationSeal /></div>
         </section>
 
         <section id="tentang" className="bg-[#F3F4EC] px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
@@ -180,7 +179,7 @@ export default function LandingPage() {
             </div>
             <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {branches.map((branch, index) => (
-                <article key={branch.id} className="scroll-reveal rounded-[22px] border border-[#EEECE5] bg-white p-5 shadow-card" data-reveal="up" style={{ transitionDelay: `${index * 80}ms` }}>
+                <article key={branch.id} className="scroll-reveal rounded-[22px] border border-[#EEECE5] bg-white p-5 shadow-card" data-reveal="up" style={{ transitionDelay: `${index * 90}ms` }}>
                   <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#E7F1E5] text-forest"><MapPin size={20} /></span>
                   <p className="mt-4 text-[10px] font-extrabold uppercase tracking-[0.12em] text-emerald">{branch.label}</p>
                   <h3 className="mt-1 text-base font-extrabold text-ink">{branch.name}</h3>
@@ -205,7 +204,7 @@ export default function LandingPage() {
 
             <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {menu.map((item, index) => (
-                <article key={item.id} className={`scroll-reveal group overflow-hidden rounded-[24px] border border-[#EEECE5] bg-[#FBFAF7] transition duration-200 hover:-translate-y-1 hover:shadow-lift ${item.active ? '' : 'opacity-75'}`} data-reveal="up" style={{ transitionDelay: `${(index % 3) * 90}ms` }}>
+                <article key={item.id} className={`scroll-reveal group overflow-hidden rounded-[24px] border border-[#EEECE5] bg-[#FBFAF7] transition duration-200 hover:-translate-y-1 hover:shadow-lift ${item.active ? '' : 'opacity-75'}`} data-reveal="up" style={{ transitionDelay: `${(index % 3) * 100}ms` }}>
                   <div className="relative h-48 overflow-hidden bg-[#EAE5DC] sm:h-52">
                     <img
                       src={item.category === 'ikan' ? heroImage : menuImage}
@@ -238,6 +237,7 @@ export default function LandingPage() {
       <footer className="scroll-reveal mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8 lg:px-12" data-reveal="up">
         <RestaurantBrand />
         <p className="text-xs font-semibold text-soft">Sajian Nusantara, hangat untuk dinikmati bersama.</p>
+        <Link to="/login" className="text-xs font-extrabold text-forest hover:text-emerald">Masuk ke SiapMasak <ArrowRight size={14} className="ml-1 inline" /></Link>
       </footer>
     </div>
   )
