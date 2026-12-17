@@ -410,6 +410,9 @@ const routes = [
     b.imageUrl = null
     return b
   }],
+  ['get', /^\/public\/menus$/, () => visibleMenus()
+    .filter((menu) => menu.active)
+    .map(({ id, name, price, category }) => ({ id, name, price, category }))],
   ['get', /^\/menus$/, ({ config }) => {
     const branchId = scopedBranch(config)
     const menus = visibleMenus().filter((menu) => branchId == null || (menu.branchIds || []).includes(String(branchId)))

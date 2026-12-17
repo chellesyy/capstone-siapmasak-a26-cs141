@@ -42,6 +42,7 @@ export const api = {
   list: (resource) => data(client.get(`/${resource}`)),
   remove: (resource, id) => data(client.delete(`/${resource}/${id}`)),
   branchMonitoring: (id, from, to) => data(client.get(`/branches/${id}/monitoring`, { params: { from, to } })),
+  landingMenus: () => data(client.get('/public/menus')),
   uploadBranchImage: (id, file) => sendImage(`/branches/${id}/image`, file),
   removeBranchImage: (id) => data(client.delete(`/branches/${id}/image`)),
   save: (resource, { id, ...body }) => data(id ? client.put(`/${resource}/${id}`, body) : client.post(`/${resource}`, body)),

@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { ArrowRight, BadgeCheck, Fish, Leaf, MapPin, UtensilsCrossed } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { api } from '@/api'
+import { ErrorState, useApi } from '@/components/common'
+import { CardGridSkeleton } from '@/components/skeletons'
 import heroEntranceImage from '@/assets/hero-entrance.png'
 import logo from '@/assets/logo.png'
 import heroImage from '@/assets/beranda-hero.jpg'
 import menuImage from '@/assets/culinary-hero.png'
-import menuData from '@/mocks/menus.json'
 import { rupiah } from '@/lib/format'
 
 const menuDetails = {
@@ -18,10 +20,6 @@ const menuDetails = {
   'Gulai Tunjang': ['Olahan tunjang dengan kuah gulai rempah.', '48% 25%'],
 }
 const categoryLabels = { daging: 'Olahan daging', ayam: 'Olahan ayam', ikan: 'Olahan ikan', telur: 'Olahan telur' }
-const menu = menuData.map((item) => {
-  const [description, position] = menuDetails[item.name]
-  return { ...item, description, position, priceLabel: rupiah(item.price), categoryLabel: categoryLabels[item.category] }
-})
 const branches = [
   { id: 1, name: 'Khatib Sulaiman', label: 'Cabang induk' },
   { id: 2, name: 'Veteran', label: 'Cabang 2' },
@@ -45,8 +43,8 @@ function RestaurantBrand() {
     <span className="flex items-center gap-2.5">
       <img src={logo} alt="" className="h-10 w-10 shrink-0 object-contain sm:h-12 sm:w-12" />
       <span className="leading-tight">
-        <span className="block text-[9px] font-bold text-soft sm:text-[10px]">RUMAH MAKAN IKAN BAKAR</span>
-        <span className="block text-sm font-extrabold tracking-tight text-forest sm:text-base">Khatib Sulaiman</span>
+        <span className="hidden text-[9px] font-bold text-soft sm:block sm:text-[10px]">RUMAH MAKAN IKAN BAKAR</span>
+        <span className="block text-xs font-extrabold tracking-tight text-forest sm:text-sm md:text-base">Khatib Sulaiman</span>
       </span>
     </span>
   )
@@ -54,6 +52,18 @@ function RestaurantBrand() {
 
 export default function LandingPage() {
   const landingRef = useRef(null)
+  const menuState = useApi(() => api.landingMenus(), [])
+  const menu = (menuState.data ?? []).map((item) => {
+    const details = menuDetails[item.name]
+    const categoryLabel = categoryLabels[item.category] ?? 'Menu pilihan'
+    return {
+      ...item,
+      description: details?.[0] ?? `Sajian ${categoryLabel.toLowerCase()} dengan cita rasa Minang.`,
+      position: details?.[1] ?? '50% 50%',
+      priceLabel: rupiah(Number(item.price)),
+      categoryLabel,
+    }
+  })
 
   useEffect(() => {
     const root = landingRef.current
@@ -77,28 +87,29 @@ export default function LandingPage() {
 
     targets.forEach((target) => observer.observe(target))
     return () => observer.disconnect()
-  }, [])
+  }, [menuState.data])
 
   return (
     <div ref={landingRef} className="relative isolate min-h-dvh overflow-hidden bg-[#FBFAF7] text-ink">
       <div aria-hidden="true" className="hero-backdrop pointer-events-none absolute right-0 top-0 z-0 h-dvh w-full overflow-hidden sm:w-[88%] lg:w-[60%]">
         <img src={heroEntranceImage} alt="" className="h-full w-full object-cover" />
       </div>
-      <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 sm:px-8 lg:px-12">
-        <Link to="/" aria-label="Rumah Makan Ikan Bakar Khatib Sulaiman, beranda" className="rounded-full px-3 py-2">
+      <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between gap-2 px-5 py-4 sm:gap-4 sm:px-8 sm:py-5 lg:px-12">
+        <Link to="/" aria-label="Rumah Makan Ikan Bakar Khatib Sulaiman, beranda" className="rounded-full px-0 py-2 sm:px-3">
           <RestaurantBrand />
         </Link>
         <nav aria-label="Navigasi utama" className="hidden items-center gap-8 text-sm font-bold text-soft md:flex">
           <a href="#menu" className="transition hover:text-forest">Menu</a>
           <a href="#tentang" className="transition hover:text-forest">Tentang Kami</a>
+          <a href="#pemilik" className="transition hover:text-forest">Pemilik</a>
           <a href="#cabang" className="transition hover:text-forest">Cabang</a>
         </nav>
-        <div className="flex items-center gap-2 sm:gap-3">
-          <a href="#menu" className="hidden h-11 items-center gap-2 rounded-full border border-forest/20 bg-[#FBFAF7]/55 px-4 text-sm font-bold text-forest backdrop-blur-sm transition hover:border-forest sm:inline-flex">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <a href="#menu" className="hidden h-11 items-center gap-2 rounded-full border border-forest/20 bg-[#FBFAF7]/55 px-4 text-sm font-bold text-forest backdrop-blur-sm transition hover:border-forest lg:inline-flex">
             <UtensilsCrossed size={16} /> Jelajahi Menu
           </a>
-          <Link to="/login" className="inline-flex h-11 items-center gap-2 rounded-full bg-forest px-5 text-sm font-bold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-emerald">
-            Login Pengelola <ArrowRight size={16} />
+          <Link to="/login" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-forest px-3 text-xs font-bold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-emerald sm:gap-2 sm:px-5 sm:text-sm">
+            Login Pengelola <ArrowRight size={16} className="hidden sm:block" />
           </Link>
         </div>
       </header>
@@ -118,8 +129,8 @@ export default function LandingPage() {
               </span>
             </div>
 
-            <div className="mt-5 flex items-center justify-between gap-4 sm:mt-7 lg:justify-start lg:gap-5">
-              <h1 className="max-w-[13ch] text-[clamp(2.8rem,8vw,5.6rem)] font-extrabold leading-[0.94] tracking-[-0.06em]">
+            <div className="mt-5 flex flex-wrap items-start justify-between gap-3 sm:mt-7 lg:justify-start lg:gap-5">
+              <h1 className="max-w-[13ch] flex-1 basis-[15rem] text-[clamp(2.25rem,8vw,5.6rem)] font-extrabold leading-[0.94] tracking-[-0.06em]">
                 <span className="block text-[#E59A27] [text-shadow:0_3px_4px_rgba(75,45,32,0.22)]">Rasa Minang,</span>
                 <span className="block text-forest">hangat</span>
                 <span className="block text-forest">bersama.</span>
@@ -168,6 +179,21 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <section id="pemilik" className="bg-[#FBFAF7] px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
+          <div className="mx-auto max-w-7xl">
+            <div className="scroll-reveal grid gap-5 rounded-[26px] border border-[#E8E7DF] bg-[#F3F4EC] p-5 sm:p-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-10" data-reveal="up">
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald">Mengenal pemilik</p>
+                <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-forest sm:text-3xl">Pak Zakrimal</h2>
+                <p className="mt-1 text-sm font-semibold text-soft">Pemilik Rumah Makan Ikan Bakar Khatib Sulaiman</p>
+              </div>
+              <p className="max-w-2xl text-sm leading-7 text-soft sm:text-base">
+                Pak Zakrimal mengelola usaha kuliner yang menghadirkan ikan bakar dan aneka lauk bercita rasa Minang untuk dinikmati bersama.
+              </p>
+            </div>
+          </div>
+        </section>
+
         <section id="cabang" className="bg-[#FBFAF7] px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
           <div className="mx-auto max-w-7xl">
             <div className="scroll-reveal max-w-2xl" data-reveal="up">
@@ -198,38 +224,44 @@ export default function LandingPage() {
                 <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#4B2D20] sm:text-3xl">Semua menu kami</h2>
               </div>
               <span className="scroll-reveal inline-flex items-center gap-2 pb-1 text-xs font-semibold text-soft sm:text-sm" data-reveal="right">
-                <BadgeCheck size={17} className="text-emerald" /> {menu.filter((item) => item.active).length} menu tersedia
+                <BadgeCheck size={17} className="text-emerald" />
+                {menuState.error ? 'Menu gagal dimuat' : menuState.data ? `${menu.length} menu tersedia` : 'Memuat menu…'}
               </span>
             </div>
 
-            <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {menu.map((item, index) => (
-                <article key={item.id} className={`scroll-reveal group overflow-hidden rounded-[24px] border border-[#EEECE5] bg-[#FBFAF7] transition duration-200 hover:-translate-y-1 hover:shadow-lift ${item.active ? '' : 'opacity-75'}`} data-reveal="up" style={{ transitionDelay: `${(index % 3) * 100}ms` }}>
-                  <div className="relative h-48 overflow-hidden bg-[#EAE5DC] sm:h-52">
-                    <img
-                      src={item.category === 'ikan' ? heroImage : menuImage}
-                      alt={item.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                      style={{ objectPosition: item.position }}
-                    />
-                    {!item.active
-                      ? <span className="absolute left-3 top-3 rounded-full bg-ink/80 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.08em] text-white">Tidak tersedia</span>
-                      : item.name === 'Ayam Bakar' && <span className="absolute left-3 top-3 rounded-full bg-[#FFF1EC] px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#A74332]">Menu andalan</span>}
+            {menuState.error
+              ? <div className="mt-7"><ErrorState message={menuState.error} onRetry={menuState.reload} /></div>
+              : menuState.loading || !menuState.data
+                ? <div className="mt-7"><CardGridSkeleton count={6} media="h-48" lines={2} /></div>
+                : menu.length === 0
+                  ? <p role="status" className="mt-7 rounded-[22px] bg-[#F3F4EC] p-5 text-sm font-semibold text-soft">Belum ada menu aktif untuk ditampilkan.</p>
+                  : <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {menu.map((item, index) => (
+                      <article key={item.id} className="scroll-reveal group overflow-hidden rounded-[24px] border border-[#EEECE5] bg-[#FBFAF7] transition duration-200 hover:-translate-y-1 hover:shadow-lift" data-reveal="up" style={{ transitionDelay: `${(index % 3) * 100}ms` }}>
+                        <div className="relative h-48 overflow-hidden bg-[#EAE5DC] sm:h-52">
+                          <img
+                            src={item.category === 'ikan' ? heroImage : menuImage}
+                            alt={item.name}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                            style={{ objectPosition: item.position }}
+                          />
+                          {item.name === 'Ayam Bakar' && <span className="absolute left-3 top-3 rounded-full bg-[#FFF1EC] px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#A74332]">Menu andalan</span>}
+                        </div>
+                        <div className="p-4 sm:p-5">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-emerald">{item.categoryLabel}</p>
+                              <h3 className="mt-1 text-base font-extrabold text-ink sm:text-lg">{item.name}</h3>
+                            </div>
+                            <span className="shrink-0 rounded-full bg-[#E7F1E5] px-3 py-2 text-xs font-extrabold text-forest sm:text-sm">{item.priceLabel}</span>
+                          </div>
+                          <p className="mt-3 min-h-10 text-xs leading-5 text-soft sm:text-sm">{item.description}</p>
+                        </div>
+                      </article>
+                    ))}
                   </div>
-                  <div className="p-4 sm:p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-emerald">{item.categoryLabel}</p>
-                        <h3 className="mt-1 text-base font-extrabold text-ink sm:text-lg">{item.name}</h3>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-[#E7F1E5] px-3 py-2 text-xs font-extrabold text-forest sm:text-sm">{item.priceLabel}</span>
-                    </div>
-                    <p className="mt-3 min-h-10 text-xs leading-5 text-soft sm:text-sm">{item.description}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
+            }
           </div>
         </section>
       </main>
