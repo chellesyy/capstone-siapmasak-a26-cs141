@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { ArrowRight, ArrowUpRight, BadgeCheck, Fish, Leaf, MapPin, UtensilsCrossed } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, BadgeCheck, Fish, Leaf, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { api } from '@/api'
 import { sessionStore } from '@/api/client'
@@ -26,7 +26,7 @@ const branches = [
   {
     name: 'Khatib Sulaiman', label: 'Cabang induk · Padang Utara', address: 'Jl. Khatib Sulaiman, Lolong Belanti, Kota Padang',
     destination: '-0.9192193,100.3606972', photo: khatibPhoto, position: '50% 58%',
-    alt: 'Ikan dibakar di panggangan rumah makan Khatib Sulaiman',
+    alt: 'Ikan dibakar di panggangan Pondok Ikan Bakar Khatib Sulaiman',
     source: 'Google Maps', sourceUrl: 'https://www.google.com/maps?cid=295169516020596003',
   },
   { name: 'Veteran', label: 'Cabang 2' },
@@ -45,7 +45,7 @@ function BranchCard({ branch, index }) {
       </div>}
       <div className="flex flex-1 flex-col p-5">
         <p className="text-xs font-bold text-emerald">{branch.label}</p>
-        <h3 className="mt-1 text-xl font-extrabold tracking-tight text-[#4B2D20]">{branch.name}</h3>
+        <h3 className="mt-1 text-xl font-extrabold tracking-tight text-[#E59A27] [text-shadow:0_3px_4px_rgba(75,45,32,0.22)]">{branch.name}</h3>
         <p className="mb-4 mt-2 flex items-start gap-2 text-sm leading-5 text-soft">
           <MapPin size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald" />
           {branch.address ?? 'Padang, Sumatera Barat'}
@@ -75,7 +75,7 @@ function RestaurantBrand() {
     <span className="flex items-center gap-2.5">
       <img src={logo} alt="" className="h-10 w-10 shrink-0 object-contain sm:h-12 sm:w-12" />
       <span className="leading-tight">
-        <span className="hidden text-[9px] font-bold text-soft sm:block sm:text-[10px]">RUMAH MAKAN IKAN BAKAR</span>
+        <span className="hidden text-[9px] font-bold text-soft sm:block sm:text-[10px]">PONDOK IKAN BAKAR</span>
         <span className="block text-xs font-extrabold tracking-tight text-forest sm:text-sm md:text-base">Khatib Sulaiman</span>
       </span>
     </span>
@@ -130,19 +130,15 @@ export default function LandingPage() {
         <img src={heroEntranceImage} alt="" className="h-full w-full object-cover" />
       </div>
       <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between gap-2 px-5 py-4 sm:gap-4 sm:px-8 sm:py-5 lg:px-12">
-        <Link to="/" aria-label="Rumah Makan Ikan Bakar Khatib Sulaiman, beranda" className="rounded-full px-0 py-2 sm:px-3">
+        <Link to="/" aria-label="Pondok Makan Ikan Bakar Khatib Sulaiman, beranda" className="rounded-full px-0 py-2 sm:px-3">
           <RestaurantBrand />
         </Link>
         <nav aria-label="Navigasi utama" className="hidden items-center gap-8 text-sm font-bold text-soft md:flex">
           <a href="#menu" className="transition hover:text-forest">Menu</a>
           <a href="#tentang" className="transition hover:text-forest">Tentang Kami</a>
-          <a href="#pemilik" className="transition hover:text-forest">Pemilik</a>
           <a href="#cabang" className="transition hover:text-forest">Cabang</a>
         </nav>
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <a href="#menu" className="hidden h-11 items-center gap-2 rounded-full border border-forest/20 bg-[#FBFAF7]/55 px-4 text-sm font-bold text-forest backdrop-blur-sm transition hover:border-forest lg:inline-flex">
-            <UtensilsCrossed size={16} /> Jelajahi Menu
-          </a>
           <Link to={managerPath} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-forest px-3 text-xs font-bold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-emerald sm:gap-2 sm:px-5 sm:text-sm">
             {managerLabel} <ArrowRight size={16} className="hidden sm:block" />
           </Link>
@@ -174,17 +170,8 @@ export default function LandingPage() {
             </div>
 
             <p className="mt-5 max-w-lg text-sm leading-6 text-soft sm:mt-6 sm:text-base sm:leading-7">
-              Rumah Makan Ikan Bakar Khatib Sulaiman menyajikan ikan bakar dan aneka lauk bercita rasa Minang untuk dinikmati bersama keluarga.
+              Pondok Makan Ikan Bakar Khatib Sulaiman menyajikan ikan bakar dan aneka lauk bercita rasa Minang untuk dinikmati bersama keluarga.
             </p>
-
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <a href="#menu" className="inline-flex h-12 items-center gap-2 rounded-full bg-[#4B2D20] px-5 text-sm font-extrabold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-forest sm:px-6">
-                Pilih Menu <ArrowRight size={17} />
-              </a>
-              <Link to={managerPath} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-[#4B2D20] bg-white/70 px-5 text-sm font-extrabold text-[#4B2D20] transition hover:bg-[#4B2D20] hover:text-white sm:px-6">
-                {managerLabel}
-              </Link>
-            </div>
 
             <a href="#cabang" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-forest hover:underline">
               <MapPin size={16} aria-hidden="true" className="shrink-0 text-emerald" /> Lihat lokasi cabang
@@ -206,33 +193,18 @@ export default function LandingPage() {
             </div>
             <div className="scroll-reveal pt-3 lg:pt-0" data-reveal="right">
               <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald">Cerita kami</p>
-              <h2 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-[#4B2D20] sm:text-4xl">
-                Rumah Makan Ikan Bakar Khatib Sulaiman, hangatnya rasa Nusantara
+              <h2 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-[#E59A27] [text-shadow:0_3px_4px_rgba(75,45,32,0.22)] sm:text-4xl">
+                Pondok Makan Ikan Bakar Khatib Sulaiman, hangatnya rasa Nusantara
               </h2>
               <p className="mt-5 text-sm leading-7 text-soft sm:text-base">
-                Rumah Makan Ikan Bakar Khatib Sulaiman adalah usaha kuliner UMKM yang menghadirkan sajian ikan dan aneka lauk dengan cita rasa rumahan. Kami ingin setiap hidangan terasa akrab, mengenyangkan, dan nikmat disantap bersama keluarga.
+                Pondok Makan Ikan Bakar Khatib Sulaiman adalah usaha kuliner UMKM yang menghadirkan sajian ikan dan aneka lauk dengan cita rasa rumahan. Kami ingin setiap hidangan terasa akrab, mengenyangkan, dan nikmat disantap bersama keluarga.
               </p>
               <p className="mt-3 text-sm leading-7 text-soft sm:text-base">
                 Selain olahan ikan, tersedia pilihan ayam, daging, dan lauk bercita rasa Nusantara. Pilih menu favoritmu dan dukung usaha kuliner lokal.
               </p>
-              <a href="#menu" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#4B2D20] px-5 text-sm font-extrabold text-white transition hover:bg-forest">
+              <a href="#menu" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#E59A27] px-5 text-sm font-extrabold text-white transition hover:bg-forest">
                 Lihat semua menu <ArrowRight size={17} />
               </a>
-            </div>
-          </div>
-        </section>
-
-        <section id="pemilik" className="bg-[#FBFAF7] px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
-          <div className="mx-auto max-w-7xl">
-            <div className="scroll-reveal grid gap-5 rounded-[26px] border border-[#E8E7DF] bg-[#F3F4EC] p-5 sm:p-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-10" data-reveal="up">
-              <div>
-                <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald">Mengenal pemilik</p>
-                <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-forest sm:text-3xl">Pak Zakrimal</h2>
-                <p className="mt-1 text-sm font-semibold text-soft">Pemilik Rumah Makan Ikan Bakar Khatib Sulaiman</p>
-              </div>
-              <p className="max-w-2xl text-sm leading-7 text-soft sm:text-base">
-                Pak Zakrimal mengelola usaha kuliner yang menghadirkan ikan bakar dan aneka lauk bercita rasa Minang untuk dinikmati bersama.
-              </p>
             </div>
           </div>
         </section>
@@ -241,7 +213,7 @@ export default function LandingPage() {
           <div className="mx-auto max-w-7xl">
             <div className="scroll-reveal max-w-2xl" data-reveal="up">
               <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald">Kehadiran kami</p>
-              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#4B2D20] sm:text-3xl">Cabang di Padang</h2>
+              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#E59A27] [text-shadow:0_3px_4px_rgba(75,45,32,0.22)] sm:text-3xl">Cabang di Padang</h2>
               <p className="mt-3 text-sm leading-6 text-soft sm:text-base">
                 Temukan Pondok Ikan Bakar Khatib Sulaiman di Kota Padang.
               </p>
@@ -265,7 +237,7 @@ export default function LandingPage() {
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="scroll-reveal" data-reveal="left">
                 <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald">Dimasak dengan cita rasa rumahan</p>
-                <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#4B2D20] sm:text-3xl">Semua menu kami</h2>
+                <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#E59A27] [text-shadow:0_3px_4px_rgba(75,45,32,0.22)] sm:text-3xl">Semua menu kami</h2>
               </div>
               <span className="scroll-reveal inline-flex items-center gap-2 pb-1 text-xs font-semibold text-soft sm:text-sm" data-reveal="right">
                 <BadgeCheck size={17} className="text-emerald" />
@@ -313,7 +285,6 @@ export default function LandingPage() {
       <footer className="scroll-reveal mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8 lg:px-12" data-reveal="up">
         <RestaurantBrand />
         <p className="text-xs font-semibold text-soft">Sajian Nusantara, hangat untuk dinikmati bersama.</p>
-        <Link to={managerPath} className="text-xs font-extrabold text-forest hover:text-emerald">{signedIn ? managerLabel : 'Masuk ke SiapMasak'} <ArrowRight size={14} className="ml-1 inline" /></Link>
       </footer>
     </div>
   )

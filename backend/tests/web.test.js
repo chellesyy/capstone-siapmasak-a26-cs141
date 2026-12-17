@@ -76,6 +76,18 @@ beforeEach(() => {
   branchIds.toContractBranchId.mockImplementation((id) => Promise.resolve(Number(String(id).replace(/^c/, '')) || 1));
 });
 
+test('menu landing tersedia tanpa autentikasi dan hanya mengirim field publik', async () => {
+  store.menus.mockResolvedValueOnce([
+    { id: 'm1', name: 'Rendang', active: true, price: 18000, category: 'daging', cost: 11000, branchIds: ['c1'] },
+    { id: 'm2', name: 'Menu Nonaktif', active: false, price: 12000, category: 'ayam', cost: 7000 },
+  ]);
+
+  const { body } = await request(app).get('/api/v1/public/menus').expect(200);
+
+  expect(body).toEqual([{ id: 'm1', name: 'Rendang', price: 18000, category: 'daging' }]);
+  expect(store.menus).toHaveBeenCalledWith();
+});
+
 test('login memakai akun database dan mengembalikan profil yang dipakai frontend', async () => {
   db.query.mockResolvedValueOnce({ rows: [{ id: 98, role: 'pemilik', email: 'uji@example.com',
     password_hash: await bcrypt.hash('password-uji', 4) }] });

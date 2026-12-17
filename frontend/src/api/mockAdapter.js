@@ -410,9 +410,6 @@ const routes = [
     b.imageUrl = null
     return b
   }],
-  ['get', /^\/public\/menus$/, () => visibleMenus()
-    .filter((menu) => menu.active)
-    .map(({ id, name, price, category }) => ({ id, name, price, category }))],
   ['get', /^\/menus$/, ({ config }) => {
     const branchId = scopedBranch(config)
     const menus = visibleMenus().filter((menu) => branchId == null || (menu.branchIds || []).includes(String(branchId)))
@@ -420,6 +417,9 @@ const routes = [
       ? menus.filter((menu) => menu.active).map(({ id, name, active }) => ({ id, name, active }))
       : menus
   }],
+  ['get', /^\/public\/menus$/, () => db.menus
+    .filter((menu) => menu.active && !menu.deleted)
+    .map(({ id, name, price, category }) => ({ id, name, price, category }))],
   ['post', /^\/menus$/, ({ body, config }) => {
     ownerOnly(config)
     if (!CATEGORIES[body.category]) fail(config, 400, 'Kategori tidak valid.')
