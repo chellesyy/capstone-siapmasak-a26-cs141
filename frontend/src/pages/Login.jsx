@@ -74,25 +74,25 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-dvh overflow-x-hidden bg-gradient-to-br from-mint via-ivory to-sage p-4 sm:p-6 lg:grid lg:place-items-center">
-      <div className="rise mx-auto grid w-full max-w-6xl overflow-hidden rounded-[32px] border border-forest/10 bg-white shadow-lift lg:grid-cols-12">
+    <div className="min-h-dvh overflow-x-hidden bg-gradient-to-br from-mint via-ivory to-sage p-3 sm:p-5 lg:grid lg:place-items-center">
+      <div className="rise mx-auto grid w-full max-w-6xl min-w-0 overflow-hidden rounded-2xl border border-forest/10 bg-white shadow-lift sm:rounded-[32px] lg:grid-cols-12">
         <section
           aria-label="Preview landing kuliner SiapMasak"
-          className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#D7F0E2] via-mint to-[#BEE5D0] p-6 sm:p-8 lg:col-span-7 lg:p-10"
+          className="relative flex min-w-0 flex-col justify-between overflow-hidden bg-gradient-to-br from-[#D7F0E2] via-mint to-[#BEE5D0] p-4 sm:p-8 lg:col-span-7 lg:p-10"
         >
           <BotanicalCornerArt />
 
-          <div className="relative z-10 flex items-center justify-between gap-3">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
             <div className="rounded-full bg-white/95 px-3.5 py-1.5 shadow-card">
               <Logo />
             </div>
-            <span className="rounded-full bg-white/85 px-3 py-1 text-xs font-extrabold text-forest shadow-card">
+            <span className="max-w-full rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-extrabold text-forest shadow-card sm:px-3 sm:text-xs">
               SiapMasak | UMKM Kuliner
             </span>
           </div>
 
-          <div className="relative z-10 my-6 grid items-center gap-6 sm:grid-cols-12">
-            <div className="relative mx-auto w-full max-w-[260px] sm:col-span-6 sm:max-w-none">
+          <div className="relative z-10 my-4 grid min-w-0 items-center gap-5 sm:my-7 sm:grid-cols-12 sm:gap-6">
+            <div className="relative mx-auto w-full max-w-[220px] sm:col-span-6 sm:max-w-none">
               <div className="overflow-hidden rounded-2xl border-4 border-white bg-white shadow-lift transition duration-300 hover:rotate-0 sm:-rotate-6">
                 <div className="flex items-center justify-between border-b border-forest/10 bg-sage px-3 py-1.5">
                   <span className="text-[10px] font-extrabold text-forest">siapmasak.id</span>
@@ -116,19 +116,19 @@ export default function Login() {
               </div>
             </div>
 
-            <div className="sm:col-span-6">
-              <h2 className="text-3xl font-extrabold leading-[1.06] tracking-tight text-forest sm:text-4xl">
+            <div className="min-w-0 sm:col-span-6">
+              <h2 className="text-2xl font-extrabold leading-[1.06] tracking-tight text-forest sm:text-4xl">
                 Masak Pas,
                 <span className="block text-emerald">Sisa Lauk</span>
                 <span className="block text-forest">Berkurang</span>
               </h2>
-              <p className="mt-2.5 text-sm font-medium leading-snug text-forest/85">
+              <p className="mt-2.5 text-xs font-medium leading-snug text-forest/85 sm:text-sm">
                 yang Terencana untuk UMKM Kuliner
               </p>
             </div>
           </div>
 
-          <div className="relative z-10 flex items-center justify-between text-xs font-bold text-forest/80">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-bold text-forest/80 sm:text-xs">
             <span>Pantau Cabang • Analisa Sisa</span>
           </div>
         </section>
@@ -136,7 +136,7 @@ export default function Login() {
         <form
           onSubmit={submit}
           noValidate
-          className="flex flex-col justify-center gap-4 bg-white p-6 sm:p-8 lg:col-span-5 lg:p-10"
+          className="flex min-w-0 flex-col justify-center gap-4 bg-white p-5 sm:p-8 lg:col-span-5 lg:p-10"
         >
           <div>
             <h1 className="text-title text-ink">Masuk</h1>
@@ -173,7 +173,7 @@ export default function Login() {
                 type="button"
                 onClick={() => setShow(!show)}
                 aria-label={show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                className="absolute right-1 top-0.5 grid h-11 w-11 place-items-center rounded-full text-soft transition hover:bg-sage hover:text-forest"
+                className="absolute right-0 top-0 grid h-full w-11 place-items-center rounded-full text-soft transition hover:bg-sage hover:text-forest"
               >
                 {show ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>

@@ -129,17 +129,17 @@ export default function LandingPage() {
       <div aria-hidden="true" className="hero-backdrop pointer-events-none absolute right-0 top-0 z-0 h-dvh w-full overflow-hidden sm:w-[88%] lg:w-[60%]">
         <img src={heroEntranceImage} alt="" className="h-full w-full object-cover" />
       </div>
-      <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between gap-2 px-5 py-4 sm:gap-4 sm:px-8 sm:py-5 lg:px-12">
-        <Link to="/" aria-label="Pondok Makan Ikan Bakar Khatib Sulaiman, beranda" className="rounded-full px-0 py-2 sm:px-3">
+      <header className="relative z-10 mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:flex-nowrap sm:gap-4 sm:px-8 sm:py-5 lg:px-12">
+        <Link to="/" aria-label="Pondok Makan Ikan Bakar Khatib Sulaiman, beranda" className="min-w-0 rounded-full px-0 py-2 sm:px-3">
           <RestaurantBrand />
         </Link>
-        <nav aria-label="Navigasi utama" className="hidden items-center gap-8 text-sm font-bold text-soft md:flex">
+        <nav aria-label="Navigasi utama" className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-8 whitespace-nowrap text-sm font-bold text-soft md:flex">
           <a href="#menu" className="transition hover:text-forest">Menu</a>
           <a href="#tentang" className="transition hover:text-forest">Tentang Kami</a>
           <a href="#cabang" className="transition hover:text-forest">Cabang</a>
         </nav>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <Link to={managerPath} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-forest px-3 text-xs font-bold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-emerald sm:gap-2 sm:px-5 sm:text-sm">
+        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          <Link to={managerPath} className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-forest px-3 text-xs font-bold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-emerald sm:gap-2 sm:px-5 sm:text-sm">
             {managerLabel} <ArrowRight size={16} className="hidden sm:block" />
           </Link>
         </div>

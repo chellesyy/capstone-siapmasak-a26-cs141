@@ -27,7 +27,7 @@
 @media (max-width: 767px) {
   .hero-backdrop::after {
     background:
-      linear-gradient(to right, rgb(251 250 247 / .98) 0%, rgb(251 250 247 / .84) 38%, rgb(251 250 247 / .5) 70%, rgb(251 250 247 / .18) 100%),
+      linear-gradient(to right, #FBFAF7 0%, rgb(251 250 247 / .99) 55%, rgb(251 250 247 / .94) 78%, rgb(251 250 247 / .62) 100%),
       linear-gradient(to bottom, rgb(251 250 247 / .12) 0%, transparent 24%, transparent 68%, #FBFAF7 100%);
   }
 }
