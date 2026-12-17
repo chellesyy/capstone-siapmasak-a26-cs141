@@ -1,5 +1,8 @@
-import { ArrowRight, BadgeCheck, CookingPot, Fish, Leaf, MapPin, UtensilsCrossed } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { ArrowRight, BadgeCheck, Fish, Leaf, MapPin, UtensilsCrossed } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import logo from '@/assets/logo.png'
+import heroRestoranImage from '@/assets/hero-restoran.jpg'
 import heroImage from '@/assets/beranda-hero.jpg'
 import menuImage from '@/assets/culinary-hero.png'
 import menuData from '@/mocks/menus.json'
@@ -40,7 +43,7 @@ function LocationSeal() {
 function RestaurantBrand() {
   return (
     <span className="flex items-center gap-2.5">
-      <span className="grid h-9 w-9 place-items-center rounded-2xl bg-forest text-white shadow-card sm:h-10 sm:w-10"><CookingPot size={19} /></span>
+      <img src={logo} alt="" className="h-11 w-11 shrink-0 object-contain sm:h-12 sm:w-12" />
       <span className="leading-tight">
         <span className="block text-[9px] font-bold text-soft sm:text-[10px]">RUMAH MAKAN IKAN BAKAR</span>
         <span className="block text-sm font-extrabold tracking-tight text-forest sm:text-base">Khatib Sulaiman</span>
@@ -50,8 +53,34 @@ function RestaurantBrand() {
 }
 
 export default function LandingPage() {
+  const landingRef = useRef(null)
+
+  useEffect(() => {
+    const root = landingRef.current
+    if (!root) return
+
+    const targets = root.querySelectorAll('.scroll-reveal')
+    if (!('IntersectionObserver' in window)) {
+      targets.forEach((target) => target.classList.add('is-visible'))
+      return
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible')
+        } else {
+          entry.target.classList.remove('is-visible')
+        }
+      })
+    }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' })
+
+    targets.forEach((target) => observer.observe(target))
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <div className="min-h-dvh overflow-hidden bg-[#FBFAF7] text-ink">
+    <div ref={landingRef} className="min-h-dvh overflow-hidden bg-[#FBFAF7] text-ink">
       <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 sm:px-8 lg:px-12">
         <Link to="/" aria-label="Rumah Makan Ikan Bakar Khatib Sulaiman, beranda" className="rounded-full bg-white px-3 py-2 shadow-card">
           <RestaurantBrand />
@@ -66,7 +95,7 @@ export default function LandingPage() {
             <UtensilsCrossed size={16} /> Jelajahi Menu
           </a>
           <Link to="/login" className="inline-flex h-11 items-center gap-2 rounded-full bg-forest px-5 text-sm font-bold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-emerald">
-            Masuk <ArrowRight size={16} />
+            Login Pengelola <ArrowRight size={16} />
           </Link>
         </div>
       </header>
@@ -76,7 +105,7 @@ export default function LandingPage() {
           <div aria-hidden="true" className="pointer-events-none absolute -left-32 top-5 -z-10 h-80 w-80 rounded-full border border-[#E8E7DF] sm:h-[28rem] sm:w-[28rem]" />
           <div aria-hidden="true" className="pointer-events-none absolute -left-20 top-16 -z-10 h-64 w-64 rounded-full border border-[#EFEEE8] sm:h-96 sm:w-96" />
 
-          <div className="rise relative z-10">
+          <div className="scroll-reveal relative z-10" data-reveal="left">
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-2 rounded-full bg-[#E7F1E5] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.1em] text-forest">
                 <Leaf size={15} /> UMKM kuliner Padang
@@ -87,8 +116,8 @@ export default function LandingPage() {
             </div>
 
             <div className="mt-5 flex items-center justify-between gap-4 sm:mt-7 lg:justify-start lg:gap-5">
-              <h1 className="max-w-[13ch] text-[clamp(2.8rem,8vw,5.6rem)] font-extrabold leading-[0.94] tracking-[-0.06em] text-[#70432E]">
-                Rasa Minang,
+              <h1 className="max-w-[13ch] text-[clamp(2.8rem,8vw,5.6rem)] font-extrabold leading-[0.94] tracking-[-0.06em]">
+                <span className="text-[#E59A27] [text-shadow:0_3px_4px_rgba(75,45,32,0.22)]">Rasa Minang,</span>
                 <span className="block text-forest">hangat bersama.</span>
               </h1>
               <div className="lg:hidden"><LocationSeal /></div>
@@ -98,33 +127,15 @@ export default function LandingPage() {
               Rumah Makan Ikan Bakar Khatib Sulaiman menyajikan ikan bakar dan aneka lauk bercita rasa Minang untuk dinikmati bersama keluarga.
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <a href="#menu" className="inline-flex h-12 items-center gap-2 rounded-full bg-[#4B2D20] px-5 text-sm font-extrabold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-forest sm:px-6">
-                Pilih Menu <ArrowRight size={17} />
-              </a>
-              <Link to="/login" className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-[#4B2D20] bg-white/70 px-5 text-sm font-extrabold text-[#4B2D20] transition hover:bg-[#4B2D20] hover:text-white sm:px-6">
-                Login Pengelola
-              </Link>
-            </div>
-
             <div className="mt-6 flex items-center gap-2 text-xs font-semibold text-soft sm:text-sm">
               <MapPin size={16} className="shrink-0 text-emerald" />
               <span>Rasa rumahan, pilihan untuk semua</span>
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-[620px] lg:ml-auto">
-            <div aria-hidden="true" className="absolute inset-x-8 bottom-0 top-4 -rotate-3 rounded-[44%_56%_54%_46%/48%_44%_56%_52%] bg-[#E9EFE5] sm:inset-x-12 sm:top-0" />
-            <div className="relative mx-auto aspect-[1.12/1] w-full max-w-[580px] overflow-hidden rounded-[46%_54%_50%_50%/45%_45%_55%_55%] border-[7px] border-white bg-[#EAE5DC] shadow-lift sm:border-[10px]">
-              <img src={heroImage} alt="Aneka hidangan Nusantara tersaji di atas meja" className="h-full w-full object-cover object-[50%_56%]" />
-            </div>
-            <div className="absolute -left-1 top-[12%] rounded-2xl border border-white bg-white/95 px-3 py-2.5 shadow-lift sm:-left-4 sm:px-4 sm:py-3">
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-emerald">Dari dapur kami</p>
-              <p className="mt-1 text-xs font-extrabold text-forest sm:text-sm">Untuk santap bersama</p>
-            </div>
-            <div className="absolute -bottom-2 right-1 flex items-center gap-2 rounded-2xl bg-white px-3 py-2.5 shadow-lift sm:bottom-4 sm:-right-1 sm:gap-3 sm:px-4 sm:py-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#E7F1E5] text-forest"><CookingPot size={19} /></span>
-              <span className="text-xs font-extrabold leading-tight text-forest sm:text-sm">Rasa Minang<br />untuk keluarga</span>
+          <div className="scroll-reveal relative mx-auto w-full max-w-[620px] lg:ml-auto" data-reveal="right">
+            <div className="relative mx-auto aspect-square w-full max-w-[580px] overflow-hidden rounded-full border-[7px] border-white bg-[#0F473A] shadow-lift sm:border-[10px]">
+              <img src={heroRestoranImage} alt="Kolase foto Rumah Makan Pondok Ikan Bakar Khatib Sulaiman" className="h-full w-full object-cover" />
             </div>
             <div className="absolute right-0 top-2 hidden lg:block"><LocationSeal /></div>
           </div>
@@ -132,7 +143,7 @@ export default function LandingPage() {
 
         <section id="tentang" className="bg-[#F3F4EC] px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
           <div className="mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-2 lg:gap-14">
-            <div className="relative mx-auto w-full max-w-[560px]">
+            <div className="scroll-reveal relative mx-auto w-full max-w-[560px]" data-reveal="left">
               <div aria-hidden="true" className="absolute -inset-3 rotate-2 rounded-[30px] bg-[#DDE8D8]" />
               <img src={menuImage} alt="Aneka hidangan yang disajikan Rumah Makan Ikan Bakar Khatib Sulaiman" className="relative aspect-[4/3] w-full rounded-[26px] border-[7px] border-white object-cover object-[50%_68%] shadow-lift sm:border-[9px]" loading="lazy" />
               <div className="absolute -bottom-3 right-2 flex items-center gap-2 rounded-2xl bg-white px-4 py-3 shadow-card sm:right-5">
@@ -140,7 +151,7 @@ export default function LandingPage() {
                 <span className="text-xs font-extrabold leading-tight text-forest">Olahan ikan<br />dan lauk Nusantara</span>
               </div>
             </div>
-            <div className="pt-3 lg:pt-0">
+            <div className="scroll-reveal pt-3 lg:pt-0" data-reveal="right">
               <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald">Cerita kami</p>
               <h2 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-[#4B2D20] sm:text-4xl">
                 Rumah Makan Ikan Bakar Khatib Sulaiman, hangatnya rasa Nusantara
@@ -160,7 +171,7 @@ export default function LandingPage() {
 
         <section id="cabang" className="bg-[#FBFAF7] px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
           <div className="mx-auto max-w-7xl">
-            <div className="max-w-2xl">
+            <div className="scroll-reveal max-w-2xl" data-reveal="up">
               <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald">Kehadiran kami</p>
               <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#4B2D20] sm:text-3xl">Cabang di Padang</h2>
               <p className="mt-3 text-sm leading-6 text-soft sm:text-base">
@@ -168,8 +179,8 @@ export default function LandingPage() {
               </p>
             </div>
             <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {branches.map((branch) => (
-                <article key={branch.id} className="rounded-[22px] border border-[#EEECE5] bg-white p-5 shadow-card">
+              {branches.map((branch, index) => (
+                <article key={branch.id} className="scroll-reveal rounded-[22px] border border-[#EEECE5] bg-white p-5 shadow-card" data-reveal="up" style={{ transitionDelay: `${index * 80}ms` }}>
                   <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#E7F1E5] text-forest"><MapPin size={20} /></span>
                   <p className="mt-4 text-[10px] font-extrabold uppercase tracking-[0.12em] text-emerald">{branch.label}</p>
                   <h3 className="mt-1 text-base font-extrabold text-ink">{branch.name}</h3>
@@ -183,18 +194,18 @@ export default function LandingPage() {
         <section id="menu" className="relative bg-white px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
           <div className="mx-auto max-w-7xl">
             <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
+              <div className="scroll-reveal" data-reveal="left">
                 <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald">Dimasak dengan cita rasa rumahan</p>
                 <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#4B2D20] sm:text-3xl">Semua menu kami</h2>
               </div>
-              <span className="inline-flex items-center gap-2 pb-1 text-xs font-semibold text-soft sm:text-sm">
+              <span className="scroll-reveal inline-flex items-center gap-2 pb-1 text-xs font-semibold text-soft sm:text-sm" data-reveal="right">
                 <BadgeCheck size={17} className="text-emerald" /> {menu.filter((item) => item.active).length} menu tersedia
               </span>
             </div>
 
             <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {menu.map((item, index) => (
-                <article key={item.id} className={`group overflow-hidden rounded-[24px] border border-[#EEECE5] bg-[#FBFAF7] transition duration-200 hover:-translate-y-1 hover:shadow-lift ${item.active ? '' : 'opacity-75'}`}>
+                <article key={item.id} className={`scroll-reveal group overflow-hidden rounded-[24px] border border-[#EEECE5] bg-[#FBFAF7] transition duration-200 hover:-translate-y-1 hover:shadow-lift ${item.active ? '' : 'opacity-75'}`} data-reveal="up" style={{ transitionDelay: `${(index % 3) * 90}ms` }}>
                   <div className="relative h-48 overflow-hidden bg-[#EAE5DC] sm:h-52">
                     <img
                       src={item.category === 'ikan' ? heroImage : menuImage}
@@ -224,10 +235,9 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8 lg:px-12">
+      <footer className="scroll-reveal mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8 lg:px-12" data-reveal="up">
         <RestaurantBrand />
         <p className="text-xs font-semibold text-soft">Sajian Nusantara, hangat untuk dinikmati bersama.</p>
-        <Link to="/login" className="text-xs font-extrabold text-forest hover:text-emerald">Masuk ke SiapMasak <ArrowRight size={14} className="ml-1 inline" /></Link>
       </footer>
     </div>
   )
