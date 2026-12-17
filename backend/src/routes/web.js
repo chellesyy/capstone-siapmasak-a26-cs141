@@ -6,6 +6,8 @@ const stats = require('../services/webStats');
 const ml = require('../services/mlClient');
 const cookingPlan = require('../services/webPlan');
 const branchIds = require('../services/branchIds');
+const db = require('../db');
+const weeklySummary = require('../services/weeklySummary');
 
 const router = express.Router();
 router.use(pemilik);
@@ -46,6 +48,8 @@ const reportInput = Joi.object({
 });
 const photoTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const photo = express.raw({ type: photoTypes, limit: '3mb' });
+const audioTypes = ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/flac'];
+const audio = express.raw({ type: audioTypes, limit: '6mb' });
 
 function fail(status, message) {
   throw Object.assign(new Error(message), { status });
@@ -193,16 +197,69 @@ router.get('/dashboard', handle(async (req, res) => {
   res.json(stats.dashboard(branches, reports, target));
 }));
 router.get('/analytics', handle(async (req, res) => {
-  const { days, branchId: requestedBranchId } = validate(Joi.object({ days: Joi.number().integer().min(1).max(366).default(7), branchId: id }), req.query);
+  const { days, branchId: requestedBranchId, menuId, from: start, to: end } = validate(Joi.object({
+    days: Joi.number().integer().min(1).max(366).default(7), branchId: id, menuId: id, from: date, to: date,
+  }).and('from', 'to'), req.query);
   const branchId = branchScope(req, requestedBranchId);
-  const to = stats.today(), from = stats.addDays(to, 1 - days);
-  res.json(stats.analytics(await store.reports(from, to, branchId), from, to));
+  const to = end || stats.today(), from = start || stats.addDays(to, 1 - days);
+  if (from > to || to > stats.today() || Date.parse(to) - Date.parse(from) > 365 * 86400000) fail(400, 'Pilih rentang tanggal sampai hari ini, maksimal 366 hari.');
+  let reports = await store.reports(from, to, branchId);
+  if (menuId) reports = reports.flatMap((report) => {
+    const items = report.items.filter((item) => item.menuId === menuId);
+    return items.length ? [{ ...report, items, revenue: stats.summarize(items).revenue }] : [];
+  });
+  res.json(stats.analytics(reports, from, to));
 }));
 router.get('/recommendations', handle(async (req, res) => {
   const { branchId: requestedBranchId, date: target } = validate(Joi.object(reportKey), req.query);
   const branchId = branchScope(req, requestedBranchId);
   await requireBranch(branchId);
   res.json((await cookingPlan(branchId, target)).items);
+}));
+
+router.put('/group-orders', handle(async (req, res) => {
+  ownerOnly(req);
+  const { branchId, date: target, menuId, portions } = validate(Joi.object({
+    ...reportKey, menuId: id.required(), portions: Joi.number().integer().min(0).max(10000).required(),
+  }), req.body);
+  if (target < stats.today()) fail(400, 'Pilih tanggal masak hari ini atau setelahnya.');
+  if (!(await requireBranch(branchId)).active) fail(409, 'Cabang sudah nonaktif.');
+  if (!(await store.menus(undefined, branchId)).some((menu) => menu.id === menuId && menu.active)) {
+    fail(400, 'Menu tersebut tidak aktif di cabang ini.');
+  }
+  if (portions === 0) {
+    await db.query('DELETE FROM pesanan_rombongan WHERE cabang_id=$1 AND tanggal=$2 AND menu_id=$3', [branchId, target, menuId]);
+  } else {
+    await db.query('INSERT INTO pesanan_rombongan (cabang_id,tanggal,menu_id,porsi) VALUES ($1,$2,$3,$4) ON CONFLICT (cabang_id,tanggal,menu_id) DO UPDATE SET porsi=EXCLUDED.porsi', [branchId, target, menuId, portions]);
+  }
+  res.json({ portions });
+}));
+
+router.get('/weekly-summary', handle(async (req, res) => {
+  ownerOnly(req);
+  res.json(await weeklySummary.prepare(stats.today()));
+}));
+
+router.post('/sop-comparison', handle(async (req, res) => {
+  ownerOnly(req);
+  const { text } = validate(Joi.object({ text: Joi.string().trim().min(3).max(600).required() }), req.body);
+  res.json(await ml.compareSop({ teks: text }));
+}));
+
+router.get('/branch-issues', handle(async (req, res) => {
+  ownerOnly(req);
+  const { rows } = await db.query(`SELECT k.id::text, k.pesan AS text, k.dibuat_pada AS "createdAt", k.dibaca_pada AS "readAt",
+    COALESCE(to_jsonb(c)->>'nama', to_jsonb(c)->>'name', k.cabang_id) AS branch FROM keluhan_web k LEFT JOIN cabang c ON c.id::text=k.cabang_id
+    ORDER BY (k.dibaca_pada IS NULL) DESC, k.id DESC LIMIT 100`);
+  res.json(rows);
+}));
+
+router.patch('/branch-issues/:id', handle(async (req, res) => {
+  ownerOnly(req);
+  const { issueId } = validate(Joi.object({ issueId: Joi.string().pattern(/^[1-9]\d{0,17}$/).required() }), { issueId: req.params.id });
+  const result = await db.query('UPDATE keluhan_web SET dibaca_pada=COALESCE(dibaca_pada,now()) WHERE id=$1', [issueId]);
+  if (!result.rowCount) fail(404, 'Keluhan tidak ditemukan.');
+  res.sendStatus(204);
 }));
 
 router.get('/reports', handle(async (req, res) => {
@@ -224,6 +281,17 @@ router.post('/reports/ocr', photo, handle(async (req, res) => {
   const { teks_ocr: text } = await ml.parseFoto({
     gambar_base64: req.body.toString('base64'), mime, cabang_id: contractBranchId, tanggal: target,
   });
+  res.json({ text });
+}));
+
+router.post('/reports/transcription', audio, handle(async (req, res) => {
+  const { branchId: requestedBranchId, date: target } = validate(Joi.object(reportKey), req.query);
+  const branchId = branchScope(req, requestedBranchId);
+  if (target > stats.today()) fail(400, 'Tanggal laporan tidak boleh di masa depan.');
+  const mime = req.is(audioTypes);
+  if (!mime || !Buffer.isBuffer(req.body) || req.body.length < 12) fail(415, 'Pilih rekaman MP3, WAV, OGG, atau FLAC.');
+  if (!(await requireBranch(branchId)).active) fail(409, 'Cabang sudah nonaktif.');
+  const { text } = await ml.parseAudio({ audio_base64: req.body.toString('base64'), mime });
   res.json({ text });
 }));
 

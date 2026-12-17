@@ -14,13 +14,13 @@ export const client = axios.create({
   ...(useMock && { adapter: mockAdapter }),
 })
 client.interceptors.request.use((c) => {
-  const token = sessionStore.get()?.token
+  const token = c.publicRequest ? null : sessionStore.get()?.token
   if (token) c.headers.Authorization = `Bearer ${token}`
   return c
 })
 client.interceptors.response.use((response) => response, (error) => {
   const message = error.response?.data?.message || error.response?.data?.error || ''
-  if (error.response?.status === 401 && /token|silakan login|akun tidak aktif|kedaluwarsa/i.test(message)) {
+  if (!error.config?.publicRequest && error.response?.status === 401 && /token|silakan login|akun tidak aktif|kedaluwarsa/i.test(message)) {
     sessionStore.set(null)
     if (window.location.pathname !== '/login') window.location.assign('/login')
   }

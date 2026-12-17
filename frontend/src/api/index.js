@@ -9,17 +9,25 @@ const numericBranchId = (id) => {
 }
 export const api = {
   login: (body) => data(client.post('/auth/login', body)),
-  chat: (teks, cabangId) => data(client.post('/tanya', {
-    teks, kanal: 'web', ...(cabangId ? { cabang_id: cabangId } : {}),
+  chat: (teks, cabangId, messageId) => data(client.post('/tanya', {
+    teks, kanal: 'web', ...(cabangId ? { cabang_id: cabangId } : {}), ...(messageId ? { messageId } : {}),
   }, { timeout: 65000 })),
   dashboard: (date) => data(client.get('/dashboard', { params: { date } })),
-  analytics: (days, branchId) => data(client.get('/analytics', { params: { days, branchId } })),
+  analytics: (days, branchId, filters) => data(client.get('/analytics', { params: { days, branchId, ...filters } })),
   recommendations: (branchId, date) => data(client.get('/recommendations', { params: { branchId, date } })),
   reportExists: (branchId, date) => data(client.get('/reports', { params: { branchId, date } })),
   saveReport: (body) => data(client.post('/reports', body)),
   readReportPhoto: (file, branchId, date) => data(client.post('/reports/ocr', file, {
     params: { branchId, date }, headers: { 'Content-Type': file.type }, timeout: 80000,
   })),
+  transcribeReport: (file, branchId, date) => data(client.post('/reports/transcription', file, {
+    params: { branchId, date }, headers: { 'Content-Type': file.type }, timeout: 80000,
+  })),
+  saveGroupOrder: (body) => data(client.put('/group-orders', body)),
+  weeklySummary: () => data(client.get('/weekly-summary', { timeout: 16000 })),
+  issues: () => data(client.get('/branch-issues')),
+  markIssueRead: (id) => data(client.patch(`/branch-issues/${id}`)),
+  compareSop: (text) => data(client.post('/sop-comparison', { text }, { timeout: 46000 })),
   draft: ({ teks, cabang_id, tanggal }) => data(client.post('/laporan/draft', {
     teks,
     cabang_id: useMock ? cabang_id : numericBranchId(cabang_id),
@@ -42,6 +50,7 @@ export const api = {
   list: (resource) => data(client.get(`/${resource}`)),
   remove: (resource, id) => data(client.delete(`/${resource}/${id}`)),
   branchMonitoring: (id, from, to) => data(client.get(`/branches/${id}/monitoring`, { params: { from, to } })),
+  landingMenus: () => data(client.get('/public/menus', { publicRequest: true })),
   uploadBranchImage: (id, file) => sendImage(`/branches/${id}/image`, file),
   removeBranchImage: (id) => data(client.delete(`/branches/${id}/image`)),
   save: (resource, { id, ...body }) => data(id ? client.put(`/${resource}/${id}`, body) : client.post(`/${resource}`, body)),

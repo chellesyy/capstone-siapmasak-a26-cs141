@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { ArrowUpRight, CalendarDays, ChartNoAxesColumn, ChevronDown, CookingPot, FileText, Loader2, LockKeyhole, MessageCircle, Send, Store, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import BrandMark from '@/components/BrandMark'
 import { api } from '@/api'
 import { browserHistoryScope } from '@/api/client'
 import { Button } from '@/components/ui/button'
@@ -86,7 +87,7 @@ export default function ReportChat({ user }) {
     setPending(entry.id)
     updateMessage(date, entry.id, { error: '' })
     try {
-      const reply = await api.chat(entry.question, entry.branch)
+      const reply = await api.chat(entry.question, entry.branch, entry.id)
       updateMessage(date, entry.id, {
         answer: reply.jawaban || 'Masukkan laporan di halaman Tempel Laporan.',
         sources: Array.isArray(reply.sumber) ? reply.sumber.filter((source) => typeof source === 'string') : [],
@@ -134,7 +135,7 @@ export default function ReportChat({ user }) {
         <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/25 sm:bg-transparent" />
         <Dialog.Content className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 flex h-[min(40rem,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-hero border border-forest/10 bg-[#f5f8f5] shadow-float focus:outline-none sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[27rem]">
           <header className="flex shrink-0 items-center gap-3 bg-gradient-to-br from-forest to-[#24634f] px-5 py-4 text-white">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10"><CookingPot size={21} aria-hidden="true" /></span>
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10"><BrandMark className="!size-8" /></span>
             <div className="min-w-0 flex-1">
               <Dialog.Title className="font-extrabold tracking-tight">Chat SiapMasak</Dialog.Title>
               <Dialog.Description className="mt-0.5 text-xs leading-4 text-mint">Tanya laporan cabang dan SOP.</Dialog.Description>
@@ -183,7 +184,7 @@ export default function ReportChat({ user }) {
                 </div>
 
                 <div className="flex items-end gap-2.5">
-                  <span className="mb-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-mint text-forest"><CookingPot size={14} aria-hidden="true" /></span>
+                  <span className="mb-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-mint text-forest"><BrandMark className="!size-5" /></span>
                   <div className={cn('max-w-[calc(100%-2.375rem)] rounded-[1.25rem] rounded-bl-md border px-3.5 py-3 text-sm leading-relaxed shadow-sm', entry.error ? 'border-coral/20 bg-coral-soft/40' : 'border-forest/10 bg-white')}>
                     {entry.answer ? <>
                       <p className="whitespace-pre-wrap break-words">{entry.answer}</p>
@@ -214,6 +215,7 @@ export default function ReportChat({ user }) {
           <footer className="shrink-0 border-t border-forest/10 bg-white px-4 pb-3 pt-3 sm:px-5">
             {day === today ? (
               <form onSubmit={(event) => { event.preventDefault(); send(input) }}>
+                {!branchesAllowed && <button type="button" className="mb-2 min-h-8 text-xs font-bold text-forest underline underline-offset-2" disabled={!!pending} onClick={() => setHistory((current) => ({ ...current, input: /^Lapor masalah:/i.test(current.input || '') ? current.input : `Lapor masalah: ${current.input || ''}` }))}>Lapor masalah ke pemilik</button>}
                 <label className="sr-only" htmlFor="chat-question">Tulis pertanyaan</label>
                 <div className="flex items-end gap-2 rounded-[1.25rem] border border-forest/15 bg-[#f7faf7] p-1.5 transition focus-within:border-emerald/70 focus-within:ring-2 focus-within:ring-emerald/15">
                   <textarea id="chat-question" className="max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2.5 py-2 text-sm leading-5 text-ink outline-none placeholder:text-soft" rows={2} maxLength={1500} placeholder="Tulis pertanyaan…" value={input} onChange={(event) => setHistory((current) => ({ ...current, input: event.target.value }))} onKeyDown={handleInputKey} />

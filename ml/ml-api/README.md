@@ -23,7 +23,7 @@ uvicorn main:app --reload --port 8000
 
 Buka http://localhost:8000/docs → pilih endpoint → **Try it out** → **Execute**.
 
-Model terlatih (`parse/model/`, `forecast/model/`) **tidak ada di GitHub**. Unduh dari Google Drive (link di README utama), atau latih ulang:
+Folder `parse/model/` dan `forecast/model/` diabaikan Git. Cek [status tautan unduh](../../README.md#artefak-model-ml) atau latih ulang:
 
 ```bash
 python -m parse.generator                      # data latih + uji (sintetis)
@@ -86,21 +86,21 @@ python -m parse.evaluasi data/uji_gaya_baru.jsonl --model bilstm --tampilkan-sal
 
 ## Hasil rencana masak (Fadilah)
 
-Uji mundur 28 hari terakhir, data **sintetis** 150 hari × 4 cabang × 12 menu.
+Uji mundur 28 hari mulai 3 November 2026 pada data **sintetis**. Angka berikut berasal dari `ml/data/hasil/metrik.json`.
 
 | Model | WAPE |
 | --- | --- |
-| Baseline (rata-rata 4 hari sama) | 33,3% |
-| AutoETS | 30,8% |
-| **LightGBM** | **30,0%** |
+| Baseline (rata-rata 4 hari sama) | 32,24% |
+| AutoETS | 28,95% |
+| LightGBM (median) | 29,26% |
 
 | Kebijakan masak | Uang terbuang | Porsi kurang | Total rugi |
 | --- | --- | --- | --- |
-| Kebiasaan sekarang | Rp39,7 jt | 1.639 | Rp58,1 jt |
-| Saran **hemat** | Rp22,3 jt (−44%) | 2.765 | Rp49,5 jt (−15%) |
-| Saran **seimbang** | Rp23,1 jt (−42%) | 2.321 | Rp48,6 jt (−16%) |
+| Kebiasaan sekarang | Rp39,42 jt | 1.628 | Rp57,44 jt |
+| Saran **hemat** | Rp20,36 jt | 2.992 | Rp49,23 jt |
+| Saran **seimbang** | Rp21,11 jt | 2.453 | Rp48,07 jt |
 
-Detail: `notebooks/02_model.ipynb` dan dashboard Streamlit.
+AutoETS mencapai WAPE agregat terendah pada evaluasi ini. Aplikasi memakai LightGBM kuantil untuk rentang porsi dan dua kebijakan masak. Nilai rupiah di tabel merupakan hasil simulasi. Lihat [notebook model](../notebooks/02_model.ipynb) dan dasbor Streamlit.
 
 ## Tes
 

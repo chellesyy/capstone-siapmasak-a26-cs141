@@ -34,6 +34,7 @@ class IntentOut(BaseModel):
 class TanyaIn(Pesan):
     topik: Literal["penyimpanan", "jual_besok"] | None = None
     menu: str | None = Field(default=None, max_length=120)
+    jawab_gemini: bool = False
 
 
 class TanyaOut(BaseModel):
@@ -62,9 +63,38 @@ def intent(pesan: Pesan):
 @router.post("/tanya", response_model=TanyaOut, summary="Jawab pertanyaan SOP")
 def tanya(pesan: TanyaIn):
     from intent.sop import muat_pencari
+    from routers.operations import choose_excerpt
 
     try:
         hasil = muat_pencari().jawab(pesan.teks, pesan.topik, pesan.menu)
     except FileNotFoundError as e:
         raise HTTPException(503, str(e)) from e
+    if pesan.jawab_gemini and hasil["sumber"] and hasil.get("status_sop") != "draf":
+        for provider in ("gemini", "sahabat-ai"):
+            try:
+                kutipan = choose_excerpt(pesan.teks, hasil["jawaban"], provider)
+            except Exception:
+                continue
+            if kutipan:
+                hasil["jawaban"] = kutipan
+                break
     return hasil
+
+
+@router.post("/sop-comparison", summary="Bandingkan kutipan SOP dari Gemini dan Sahabat-AI")
+def compare_sop(pesan: TanyaIn):
+    from routers.operations import ProviderUnavailable, choose_excerpt
+    hasil = tanya(pesan.model_copy(update={"jawab_gemini": False}))
+    results = {}
+    for provider in ("gemini", "sahabat-ai"):
+        if not hasil["sumber"]:
+            results[provider] = {"status": "tanpa_sumber", "text": None}
+            continue
+        try:
+            answer = choose_excerpt(pesan.teks, hasil["jawaban"], provider)
+            results[provider] = {"status": "ok" if answer else "tanpa_kutipan", "text": answer}
+        except ProviderUnavailable:
+            results[provider] = {"status": "belum_diatur", "text": None}
+        except Exception:
+            results[provider] = {"status": "gagal", "text": None}
+    return {"sources": hasil["sumber"], "results": results}

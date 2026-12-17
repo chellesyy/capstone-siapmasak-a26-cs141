@@ -1,9 +1,11 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { sessionStore } from './api/client'
 import Layout from './components/Layout'
+import LandingPage from './pages/LandingPage'
 import Login from './pages/Login'
 import Beranda from './pages/Beranda'
 import Grafik from './pages/Grafik'
+import Operasional from './pages/Operasional'
 import Rencana from './pages/Rencana'
 import Tempel from './pages/Tempel'
 import MenuPage from './pages/MenuPage'
@@ -17,7 +19,8 @@ import ManajemenAkun from './pages/ManajemenAkun'
 
 function Private() {
   const loc = useLocation()
-  return sessionStore.get() ? <Layout key="app" /> : <Navigate to="/login" replace state={{ from: loc.pathname }} />
+  if (sessionStore.get()) return <Layout key="app" />
+  return <Navigate to="/login" replace state={{ from: loc.pathname }} />
 }
 function OwnerOnly({ children }) {
   return sessionStore.get()?.user?.role === 'pemilik'
@@ -32,13 +35,15 @@ function BranchOnly({ children }) {
 export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<Login />} />
       <Route element={<Private />}>
-        <Route index element={<Beranda />} />
+        <Route path="beranda" element={<Beranda />} />
         <Route path="akun" element={<Akun />} />
         <Route path="manajemen-akun" element={<OwnerOnly><ManajemenAkun /></OwnerOnly>} />
         <Route path="grafik" element={<OwnerOnly><Grafik /></OwnerOnly>} />
-        <Route path="rencana" element={<OwnerOnly><Rencana /></OwnerOnly>} />
+        <Route path="rencana" element={<Rencana />} />
+        <Route path="operasional" element={<OwnerOnly><Operasional /></OwnerOnly>} />
         <Route path="tempel" element={<Tempel />} />
         <Route path="menu-cabang" element={<BranchOnly><MenuCabang /></BranchOnly>} />
         <Route path="data-master/menu" element={<OwnerOnly><MenuPage /></OwnerOnly>} />

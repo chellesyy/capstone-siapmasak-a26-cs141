@@ -2,12 +2,12 @@
 
 Status: DRAFT, perlu dicek pemilik (Pak Zakrimal) sebelum dipakai.
 
-Setelah laporan dikirim, bot membalas ringkasan hasil baca. Pelapor memeriksa ringkasan itu.
+Setelah memilih Baca Laporan di web, pelapor memeriksa ringkasan hasil bacaan dan setiap baris menu.
 
-Kalau ringkasan benar, balas YA. Laporan lalu tersimpan.
+Kalau ringkasan benar, pilih Simpan laporan, lalu konfirmasi dengan tombol Ya, simpan.
 
-Kalau ada yang salah, balas EDIT. Bot meminta pelapor mengirim ulang laporan lengkap yang sudah dibetulkan, lalu laporan baru menimpa draf sebelumnya.
+Kalau ada angka yang salah, koreksi langsung di formulir sebelum menyimpan.
 
-Kalau ada baris yang tidak terbaca, bot menanyakan baris itu saja.
+Jika sebuah baris belum terbaca, pilih menu dan isi angka baris tersebut secara manual.
 
 Laporan yang tidak dikonfirmasi belum tersimpan sebagai laporan final.

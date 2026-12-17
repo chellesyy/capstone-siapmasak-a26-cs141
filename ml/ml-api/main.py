@@ -12,7 +12,7 @@ from fastapi import FastAPI
 
 load_dotenv()
 
-from routers import forecast, intent, parse  # noqa: E402  (setelah .env dimuat)
+from routers import forecast, intent, operations, parse  # noqa: E402  (setelah .env dimuat)
 
 
 @asynccontextmanager
@@ -33,6 +33,7 @@ app = FastAPI(title="SiapMasak ML API", version="0.1.0", lifespan=lifespan,
 app.include_router(parse.router, prefix="/v1")
 app.include_router(forecast.router, prefix="/v1")
 app.include_router(intent.router, prefix="/v1")
+app.include_router(operations.router, prefix="/v1")
 
 
 @app.get("/", tags=["status"])

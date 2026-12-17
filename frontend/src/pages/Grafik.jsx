@@ -6,7 +6,7 @@ import { api } from '@/api'
 import { BranchChips, Loadable, PageHeader, Segmented, Sk, useApi } from '@/components/common'
 import { GrafikSkeleton } from '@/components/skeletons'
 import { categoryLabel, categoryOf } from '@/lib/categories'
-import { dateLabel, number, percent, rangeLabel, rupiah, rupiahExact, short } from '@/lib/format'
+import { addDays, dateLabel, isoDate, number, percent, rangeLabel, rupiah, rupiahExact, short } from '@/lib/format'
 
 const axis = { tickLine: false, axisLine: false, tick: { fontSize: 11, fill: '#5F6A63' } }
 const day = (d) => dateLabel(d, { day: 'numeric', month: 'short' })
@@ -143,17 +143,28 @@ function MenuLoss({ d }) {
 
 export default function Grafik() {
   const [days, setDays] = useState(7), [branch, setBranch] = useState('')
+  const [menuId, setMenuId] = useState('')
+  const [dates, setDates] = useState(() => ({ from: addDays(isoDate(), -6), to: isoDate() }))
+  const [range, setRange] = useState(null)
   const branches = useApi(() => api.list('branches'), [])
-  const state = useApi(() => api.analytics(days, branch || undefined), [days, branch])
+  const menus = useApi(() => api.list('menus'), [])
+  const state = useApi(() => api.analytics(days, branch || undefined, { ...range, menuId: menuId || undefined }), [days, branch, range, menuId])
   return (<>
     <PageHeader title="Grafik" text="Lihat arah omzet dan lauk terbuang, lalu temukan menu yang paling banyak merugikan.">
-      <Segmented label="Rentang waktu" value={days} onChange={setDays} options={[[7, '7 hari'], [30, '30 hari']]} />
+      <Segmented label="Rentang waktu" value={range ? null : days} onChange={(value) => { setDays(value); setRange(null) }} options={[[7, '7 hari'], [30, '30 hari']]} />
     </PageHeader>
     <div className="mb-4">{branches.loading ? <div role="status" aria-busy="true" aria-label="Memuat" className="flex gap-2">{[28, 24, 24, 24, 24].map((w, i) => <Sk key={i} className="h-11 !rounded-full" style={{ width: `${w * 4}px` }} />)}</div> : <BranchChips all branches={(branches.data ?? []).filter((b) => b.active)} value={branch} onChange={setBranch} />}</div>
+    <form className="mb-4 flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); setRange(dates) }}>
+      <label className="min-w-44 flex-1 sm:flex-none"><span className="label">Menu</span><select className="field" value={menuId} onChange={(event) => setMenuId(event.target.value)} disabled={menus.loading || !!menus.error}><option value="">Semua menu</option>{(menus.data ?? []).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+      <label><span className="label">Dari tanggal</span><input className="field" type="date" max={dates.to || isoDate()} required value={dates.from} onChange={(event) => setDates({ ...dates, from: event.target.value })} /></label>
+      <label><span className="label">Sampai tanggal</span><input className="field" type="date" min={dates.from} max={isoDate()} required value={dates.to} onChange={(event) => setDates({ ...dates, to: event.target.value })} /></label>
+      <button type="submit" className="min-h-11 rounded-field bg-forest px-4 text-sm font-bold text-white">Terapkan tanggal</button>
+    </form>
+    {menuId && <p className="mb-4 text-xs text-soft">Omzet untuk satu menu dihitung dari porsi terjual × harga per porsi.</p>}
     <Loadable state={state} skeleton={<GrafikSkeleton />}>{(d) => {
       const full = d.series.filter((s) => s.reports)
       if (!full.length) return <div className="card py-10 text-center"><BarChart3 size={36} className="mx-auto mb-3 text-emerald" aria-hidden="true" /><p className="font-bold">Belum ada laporan pada rentang ini.</p><p className="mt-1 text-sm text-soft">Grafik muncul setelah ada laporan harian yang tersimpan.</p></div>
-      const weekly = days === 30
+      const weekly = !range && days === 30
       const bestSeller = [...d.byMenu].sort((a, b) => b.sold - a.sold)[0]
       const mostWasted = d.byMenu.find((m) => m.waste > 0)
       const worst = full.reduce((a, b) => (!a || b.waste > a.waste ? b : a), null)
@@ -164,7 +175,7 @@ export default function Grafik() {
           <ul className="mt-3 flex flex-wrap gap-2">{d.weeks.map((w) => <li key={w.label} className="rounded-full bg-sage px-3 py-1.5 text-xs font-bold text-forest">{w.label}<span className="font-semibold text-soft"> · {rangeLabel(w.from, w.to)}{w.reports ? '' : ' · belum ada laporan'}</span></li>)}</ul>
         </section>}
         <section className="rounded-hero bg-sage p-4 shadow-card md:p-6 lg:col-span-6">
-          <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0 flex-1"><h2 className="font-extrabold">{weekly ? 'Omzet mingguan' : 'Omzet harian'}</h2><p className="mb-4 text-xs text-soft">{weekly ? '30 hari terakhir, per interval 7 hari.' : `${days} hari terakhir.`} Hari ini bisa belum lengkap.</p></div><MenuChip prefix="Terlaris:" menu={bestSeller} unit="sold" /></div>
+          <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0 flex-1"><h2 className="font-extrabold">{weekly ? 'Omzet mingguan' : 'Omzet harian'}</h2><p className="mb-4 text-xs text-soft">{weekly ? '30 hari terakhir, per interval 7 hari.' : range ? rangeLabel(d.range.from, d.range.to) + '.' : `${days} hari terakhir.`} {d.range.to === isoDate() && 'Data hari ini bisa belum lengkap.'}</p></div><MenuChip prefix="Terlaris:" menu={bestSeller} unit="sold" /></div>
           {weekly ? <WeeklyBars weeks={d.weeks} dataKey="revenue" name="Omzet" color={REV} kind="revenue" /> : <Trend id="rev" data={d.series} dataKey="revenue" name="Omzet" color={REV} kind="revenue" />}
         </section>
         <section className="rounded-hero bg-[#FFF0E9] p-4 shadow-card md:p-6 lg:col-span-6">

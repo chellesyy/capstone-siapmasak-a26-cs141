@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { BarChart3, ChefHat, ClipboardPaste, CookingPot, Database, Home, LogOut, PanelLeftClose, PanelLeftOpen, Salad, Store, UserCog, Users, X } from 'lucide-react'
+import { BarChart3, ChefHat, ClipboardPaste, Database, Home, Inbox, LogOut, PanelLeftClose, PanelLeftOpen, Salad, Store, UserCog, Users, X } from 'lucide-react'
+import BrandMark from '@/components/BrandMark'
 import { sessionStore, useMock } from '@/api/client'
 import ReportChat from '@/components/ReportChat'
 import { ConfirmModal } from '@/components/ui/confirm'
@@ -8,16 +9,18 @@ import { dateLabel, isoDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const nav = [
-  ['/', 'Beranda', Home], ['/rincian-cabang', 'Rincian Cabang', Store], ['/grafik', 'Grafik', BarChart3], ['/rencana', 'Rencana', ChefHat],
+  ['/beranda', 'Beranda', Home], ['/rincian-cabang', 'Rincian Cabang', Store], ['/grafik', 'Grafik', BarChart3], ['/rencana', 'Rencana', ChefHat],
   ['/tempel', 'Tempel', ClipboardPaste], ['/data-master/menu', 'Data Master', Database, '/data-master'],
+  ['/operasional', 'Operasional', Inbox],
 ]
 const branchNav = [
-  ['/', 'Beranda', Home], ['/rincian-cabang', 'Laporan Cabang', Store],
+  ['/beranda', 'Beranda', Home], ['/rincian-cabang', 'Laporan Cabang', Store],
   ['/menu-cabang', 'Menu Cabang', Salad], ['/tempel', 'Input Laporan', ClipboardPaste],
+  ['/rencana', 'Rencana Masak', ChefHat],
 ]
 export const Logo = ({ className, compact = false }) => (
   <div className={cn('flex items-center gap-2.5', className)}>
-    <span className="grid h-9 w-9 place-items-center rounded-2xl bg-forest text-white shadow-card sm:h-10 sm:w-10"><CookingPot size={19} /></span>
+    <BrandMark alt={compact ? 'SiapMasak' : ''} />
     {!compact && <span className="text-base font-extrabold tracking-tight text-forest sm:text-lg">SiapMasak</span>}
   </div>
 )
@@ -41,8 +44,8 @@ export default function Layout() {
     if (!window.matchMedia('(min-width: 1024px)').matches) setSidebarOpen(false)
   }, [pathname])
   // Sesi hanya berakhir setelah pengguna menekan "Ya, Keluar" di modal konfirmasi.
-  const logout = () => { sessionStore.set(null); setAskLogout(false); go('/login', { replace: true }) }
-  const isActive = (to, base) => base ? pathname.startsWith(base) : to === '/' ? pathname === '/' || pathname.startsWith('/cabang/') : pathname === to
+  const logout = () => { sessionStore.set(null); setAskLogout(false); go('/', { replace: true }) }
+  const isActive = (to, base) => pathname === to || (base && pathname.startsWith(base)) || (to === '/beranda' && pathname.startsWith('/cabang/'))
   return (
     <div className={cn('min-h-dvh transition-[padding] duration-200', sidebarOpen ? 'lg:pl-72' : 'lg:pl-24')}>
       {sidebarOpen && <button type="button" aria-label="Tutup navigasi" onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-40 bg-ink/30 lg:hidden" />}
