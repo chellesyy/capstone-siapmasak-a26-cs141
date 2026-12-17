@@ -66,6 +66,7 @@ Isi `GEMINI_API_KEY` di `ml/ml-api/.env`, lalu jalankan ulang ML API. Endpoint `
 - `POST /auth/login` — Autentikasi pemilik (mengembalikan JWT `token`)
 - `GET /cabang` & `PUT /cabang/:id` — Lihat dan ubah data cabang
 - `GET /menu`, `POST /menu`, `PUT /menu/:id` — Kelola daftar menu dan harga modal/jual
+- `GET /public/menus` — Daftar menu aktif untuk landing page (nama, harga, kategori; tanpa autentikasi)
 - `POST /laporan/draft` — Buat draft laporan harian dari teks WA/Web
 - `PUT /laporan/:id` — Edit item pada draft laporan
 - `POST /laporan/:id/konfirmasi` — Konfirmasi laporan menjadi `final`
