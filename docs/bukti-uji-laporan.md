@@ -11,7 +11,7 @@
 | Masuk sebagai pemilik di sesi browser terpisah, lalu buka rincian Cabang 2 | Pemilik melihat omzet Rp845.732 dan menu Ayam Bakar dari laporan yang disimpan. |
 | Gunakan akun kepala Cabang 2 untuk meminta rincian Cabang 3 melalui API | Backend membalas HTTP `403`. |
 
-[Konfirmasi simpan di akun kepala cabang](bukti-uji/kepala-cabang.png) · [Hasil laporan di akun pemilik](bukti-uji/pemilik.png)
+[Konfirmasi simpan di akun kepala cabang](bukti-uji/kepala-cabang.webp) · [Hasil laporan di akun pemilik](bukti-uji/pemilik.webp)
 
 Uji ini mencakup jalur laporan teks di browser emulasi ponsel. Unggah foto Gemini, perangkat fisik, dan uji coba mandiri oleh PIC UMKM berada di luar sesi ini.
 

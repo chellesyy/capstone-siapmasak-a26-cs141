@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, Eye, EyeOff } from 'lucide-react'
-import culinaryHero from '@/assets/culinary-hero.png'
+import culinaryHero from '@/assets/culinary-hero.webp'
 import { api } from '@/api'
 import { sessionStore } from '@/api/client'
 import { Logo } from '@/components/Layout'
