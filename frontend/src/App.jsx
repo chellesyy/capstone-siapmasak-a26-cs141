@@ -5,6 +5,7 @@ import LandingPage from './pages/LandingPage'
 import Login from './pages/Login'
 import Beranda from './pages/Beranda'
 import Grafik from './pages/Grafik'
+import Operasional from './pages/Operasional'
 import Rencana from './pages/Rencana'
 import Tempel from './pages/Tempel'
 import MenuPage from './pages/MenuPage'
@@ -42,7 +43,8 @@ export default function App() {
         <Route path="akun" element={<Akun />} />
         <Route path="manajemen-akun" element={<OwnerOnly><ManajemenAkun /></OwnerOnly>} />
         <Route path="grafik" element={<OwnerOnly><Grafik /></OwnerOnly>} />
-        <Route path="rencana" element={<OwnerOnly><Rencana /></OwnerOnly>} />
+        <Route path="rencana" element={<Rencana />} />
+        <Route path="operasional" element={<OwnerOnly><Operasional /></OwnerOnly>} />
         <Route path="tempel" element={<Tempel />} />
         <Route path="menu-cabang" element={<BranchOnly><MenuCabang /></BranchOnly>} />
         <Route path="data-master/menu" element={<OwnerOnly><MenuPage /></OwnerOnly>} />

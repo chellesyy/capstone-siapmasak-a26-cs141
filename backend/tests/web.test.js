@@ -14,7 +14,7 @@ jest.mock('../src/services/webStore', () => ({
   archiveMenu: jest.fn(),
   setImage: jest.fn(),
 }));
-jest.mock('../src/services/mlClient', () => ({ parse: jest.fn(), parseFoto: jest.fn(), tanya: jest.fn() }));
+jest.mock('../src/services/mlClient', () => ({ parse: jest.fn(), parseFoto: jest.fn(), parseAudio: jest.fn(), tanya: jest.fn(), intent: jest.fn(), forecast: jest.fn() }));
 jest.mock('../src/services/branchIds', () => ({
   resolveBranchId: jest.fn(),
   toContractBranchId: jest.fn(),
@@ -34,6 +34,35 @@ const branchAuth = (branchId = 'c1') => ({
 const branch = { id: 'c1', name: 'Cabang A', active: true };
 const menu = { id: 'm1', name: 'Rendang', active: true, price: 18000, cost: 11000, canResell: false };
 const item = { menuId: 'm1', cooked: 26, sold: 23, leftover: 3 };
+
+test.each([
+  ['Apa jadwal badminton hari ini?', { intent: 'tanya_angka', slot: { waktu: 'hari_ini', menu_id: null } }],
+  ['Bagaimana cara bermain bulu tangkis?', { intent: 'tanya_sop' }],
+])('chat web tidak salah mengaitkan pertanyaan umum dengan data atau SOP: %s', async (teks, intent) => {
+  ml.intent.mockResolvedValueOnce(intent);
+  const { body } = await request(app).post('/api/v1/tanya').set(branchAuth()).send({ teks, kanal: 'web' }).expect(200);
+  expect(body.jawaban).toMatch(/Saya bisa membantu cek/);
+  expect(store.reports).not.toHaveBeenCalled();
+  expect(ml.tanya).not.toHaveBeenCalled();
+});
+
+test('pesanan menambah saran porsi hanya pada cabang dan tanggal yang diminta', async () => {
+  db.query.mockResolvedValueOnce({ rows: [{ menu_id: 'm1', porsi: 5 }] });
+  store.reports.mockResolvedValueOnce([{ items: [{ menuId: 'm1', sold: 10 }] }]);
+  const url = '/api/v1/recommendations?branchId=c1&date=2026-12-24';
+  const { body } = await request(app).get(url).set(branchAuth()).expect(200);
+  expect(body[0]).toMatchObject({ reserved: 5, result: { portions: 15, min: 15, max: 15, source: 'historical' } });
+  expect(db.query).toHaveBeenCalledWith(expect.stringContaining('pesanan_rombongan'), ['c1', '2026-12-24']);
+  await request(app).get(url).set(branchAuth('c2')).expect(403);
+});
+
+test('filter Grafik mengambil angka menu terpilih dan rentang tanggal', async () => {
+  const fish = { ...item, name: 'Ikan Bakar', price: 1000, cost: 500 };
+  store.reports.mockResolvedValueOnce([{ date: '2026-11-01', revenue: 45000, items: [fish, { ...fish, menuId: 'm2' }] }]);
+  const { body } = await request(app).get('/api/v1/analytics?from=2026-11-01&to=2026-11-01&menuId=m1').set(auth()).expect(200);
+  expect(body.total).toMatchObject({ revenue: 23000, waste: 1500, sold: 23 });
+  await request(app).get('/api/v1/analytics?from=2026-11-01').set(auth()).expect(400);
+});
 
 beforeEach(() => {
   jest.clearAllMocks();

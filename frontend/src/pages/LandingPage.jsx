@@ -1,7 +1,10 @@
-import { ArrowRight, BadgeCheck, CookingPot, Fish, Leaf, MapPin, UtensilsCrossed } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, BadgeCheck, CookingPot, Fish, Leaf, MapPin, UtensilsCrossed } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import heroImage from '@/assets/beranda-hero.jpg'
 import menuImage from '@/assets/culinary-hero.png'
+import khatibPhoto from '@/assets/landing/khatib-sulaiman.jpg'
+import taplauPhoto from '@/assets/landing/taplau.jpg'
+import airTawarPhoto from '@/assets/landing/air-tawar.jpg'
 import menuData from '@/mocks/menus.json'
 import { rupiah } from '@/lib/format'
 
@@ -20,11 +23,50 @@ const menu = menuData.map((item) => {
   return { ...item, description, position, priceLabel: rupiah(item.price), categoryLabel: categoryLabels[item.category] }
 })
 const branches = [
-  { id: 1, name: 'Khatib Sulaiman', label: 'Cabang induk' },
-  { id: 2, name: 'Veteran', label: 'Cabang 2' },
-  { id: 3, name: 'Siteba', label: 'Cabang 3' },
-  { id: 4, name: 'Kampung', label: 'Cabang 4' },
+  {
+    name: 'Khatib Sulaiman', area: 'Padang Utara', address: 'Jl. Khatib Sulaiman, Lolong Belanti, Kota Padang',
+    destination: '-0.9192193,100.3606972', photo: khatibPhoto, position: '50% 58%',
+    alt: 'Ikan dibakar di panggangan rumah makan Khatib Sulaiman',
+    source: 'Google Maps', sourceUrl: 'https://www.google.com/maps?cid=295169516020596003',
+  },
+  {
+    name: 'Taplau', area: 'Padang Barat', address: 'Jl. Samudera, Purus, Kota Padang',
+    destination: 'Pondok Ikan Bakar Cabang Khatib Sulaiman, Jalan Samudera, Purus, Padang', photo: taplauPhoto, position: '45% 37%',
+    alt: 'Papan nama Pondok Ikan Bakar di Jalan Samudera, Purus',
+    source: 'Tripadvisor', sourceUrl: 'https://www.tripadvisor.com/Restaurant_Review-g297726-d13321941-Reviews-Pondok_Ikan_Bakar_Khatib_Sulaiman-Padang_West_Sumatra_Sumatra.html',
+  },
+  {
+    name: 'Air Tawar', area: 'Padang Utara', address: 'Jl. Prof. Dr. Hamka No. 15, Air Tawar Barat, Kota Padang',
+    destination: '-0.894146,100.351990', photo: airTawarPhoto, position: '50% 57%',
+    alt: 'Sajian ikan bakar dari daftar menu cabang Air Tawar',
+    source: 'GoFood via Cari Kuliner Indonesia', sourceUrl: 'https://www.carikulinerindonesia.com/10399111/pondok-ikan-bakar-khatib-sulaiman-cabang-air-tawar',
+  },
 ]
+
+function BranchCard({ branch }) {
+  const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(branch.destination)}`
+  return (
+    <article className="group flex flex-col overflow-hidden rounded-[24px] border border-[#EEECE5] bg-white shadow-card">
+      <div className="aspect-[4/3] overflow-hidden bg-[#EAE5DC]">
+        <img src={branch.photo} alt={branch.alt} loading="lazy" decoding="async"
+          className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+          style={{ objectPosition: branch.position }} />
+      </div>
+      <div className="flex flex-1 flex-col p-5">
+        <p className="text-xs font-bold text-emerald">{branch.area}</p>
+        <h3 className="mt-1 text-xl font-extrabold tracking-tight text-[#4B2D20]">{branch.name}</h3>
+        <p className="mb-4 mt-2 flex items-start gap-2 text-sm leading-5 text-soft">
+          <MapPin size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald" />
+          {branch.address}
+        </p>
+        <a href={directions} target="_blank" rel="noreferrer" aria-label={`Petunjuk arah ke cabang ${branch.name} di Google Maps`}
+          className="mt-auto inline-flex min-h-11 items-center justify-between gap-2 border-t border-forest/10 pt-3 text-sm font-extrabold text-forest transition hover:text-emerald">
+          Petunjuk arah <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
+      </div>
+    </article>
+  )
+}
 
 function LocationSeal() {
   return (
@@ -107,10 +149,9 @@ export default function LandingPage() {
               </Link>
             </div>
 
-            <div className="mt-6 flex items-center gap-2 text-xs font-semibold text-soft sm:text-sm">
-              <MapPin size={16} className="shrink-0 text-emerald" />
-              <span>Rasa rumahan, pilihan untuk semua</span>
-            </div>
+            <a href="#cabang" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-forest hover:underline">
+              <MapPin size={16} aria-hidden="true" className="shrink-0 text-emerald" /> Lihat lokasi cabang
+            </a>
           </div>
 
           <div className="relative mx-auto w-full max-w-[620px] lg:ml-auto">
@@ -134,7 +175,7 @@ export default function LandingPage() {
           <div className="mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-2 lg:gap-14">
             <div className="relative mx-auto w-full max-w-[560px]">
               <div aria-hidden="true" className="absolute -inset-3 rotate-2 rounded-[30px] bg-[#DDE8D8]" />
-              <img src={menuImage} alt="Aneka hidangan yang disajikan Rumah Makan Ikan Bakar Khatib Sulaiman" className="relative aspect-[4/3] w-full rounded-[26px] border-[7px] border-white object-cover object-[50%_68%] shadow-lift sm:border-[9px]" loading="lazy" />
+              <img src={khatibPhoto} alt="Deretan ikan yang dibakar di Pondok Ikan Bakar Khatib Sulaiman" className="relative aspect-[4/3] w-full rounded-[26px] border-[7px] border-white object-cover object-[50%_54%] shadow-lift sm:border-[9px]" loading="lazy" decoding="async" />
               <div className="absolute -bottom-3 right-2 flex items-center gap-2 rounded-2xl bg-white px-4 py-3 shadow-card sm:right-5">
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#E7F1E5] text-forest"><Fish size={19} /></span>
                 <span className="text-xs font-extrabold leading-tight text-forest">Olahan ikan<br />dan lauk Nusantara</span>
@@ -158,25 +199,25 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="cabang" className="bg-[#FBFAF7] px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
+        <section id="cabang" className="scroll-mt-8 bg-[#FBFAF7] px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
           <div className="mx-auto max-w-7xl">
             <div className="max-w-2xl">
-              <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald">Kehadiran kami</p>
-              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#4B2D20] sm:text-3xl">Cabang di Padang</h2>
+              <h2 className="text-3xl font-extrabold tracking-tight text-[#4B2D20] sm:text-4xl">Lokasi cabang</h2>
               <p className="mt-3 text-sm leading-6 text-soft sm:text-base">
-                Kunjungi Rumah Makan Ikan Bakar Khatib Sulaiman di area cabang berikut.
+                Temukan Pondok Ikan Bakar Khatib Sulaiman di Kota Padang.
               </p>
             </div>
-            <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {branches.map((branch) => (
-                <article key={branch.id} className="rounded-[22px] border border-[#EEECE5] bg-white p-5 shadow-card">
-                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#E7F1E5] text-forest"><MapPin size={20} /></span>
-                  <p className="mt-4 text-[10px] font-extrabold uppercase tracking-[0.12em] text-emerald">{branch.label}</p>
-                  <h3 className="mt-1 text-base font-extrabold text-ink">{branch.name}</h3>
-                  <p className="mt-2 text-xs font-semibold text-soft">Padang, Sumatera Barat</p>
-                </article>
-              ))}
+            <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {branches.map((branch) => <BranchCard key={branch.name} branch={branch} />)}
             </div>
+            <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-soft">
+              <span>Sumber foto</span>
+              {branches.map((branch) => (
+                <a key={branch.name} href={branch.sourceUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-forest">
+                  {branch.source}
+                </a>
+              ))}
+            </p>
           </div>
         </section>
 

@@ -25,6 +25,9 @@ async function panggil(jalur, body, timeout = 60000) {
     const { data } = await axios.post(`${base}/v1/${jalur}`, body, { timeout });
     return data;
   } catch (err) {
+    if (jalur === 'parse-audio' && [415, 422, 503].includes(err.response?.status)) {
+      throw Object.assign(new Error('Rekaman belum bisa dibaca. Coba MP3, WAV, atau OGG yang jelas, atau ketik laporannya.'), { status: err.response.status });
+    }
     if (jalur === 'parse-foto' && err.response?.status === 503) {
       throw Object.assign(new Error('OCR belum siap. Periksa konfigurasi Gemini dan model pembaca laporan di ML API.'), { status: 503 });
     }
@@ -40,3 +43,6 @@ exports.parseFoto = (body) => panggil('parse-foto', body, 75000);
 exports.intent = (body) => panggil('intent', body);
 exports.tanya = (body) => panggil('tanya', body);
 exports.forecast = (body) => panggil('forecast', body, 10000);
+exports.parseAudio = (body) => panggil('parse-audio', body, 75000);
+exports.weeklySummary = (body) => panggil('weekly-summary', body, 12000);
+exports.compareSop = (body) => panggil('sop-comparison', body, 44000);

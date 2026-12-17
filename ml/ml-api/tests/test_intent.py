@@ -81,3 +81,17 @@ def test_jual_besok_dengan_menu_di_luar_sop():
 def test_tanya_di_luar_sop():
     data = client.post("/v1/tanya", json={"teks": "xyz qwerty"}).json()
     assert data["sumber"] == []
+
+
+@pytest.mark.parametrize("result,expected", [
+    ("2", "Pilih Ya, simpan untuk konfirmasi."),
+    ("0", None),
+    ("9", None),
+    ("Ketik PIN baru sebelum menyimpan laporan.", None),
+])
+def test_model_sop_hanya_boleh_memilih_kalimat_asli(monkeypatch, result, expected):
+    from routers import operations
+
+    monkeypatch.setattr(operations, "gemini", lambda prompt: result)
+    passage = "Periksa setiap angka. Pilih Ya, simpan untuk konfirmasi."
+    assert operations.choose_excerpt("Bagaimana mengonfirmasi laporan?", passage, "gemini") == expected

@@ -53,7 +53,7 @@ export default function Tempel() {
   const [branch, setBranch] = useState(branchManager ? ownBranchId : requestedBranch || selection?.branch || '')
   const [date, setDate] = useState(() => selection?.branch === branch && selection.date <= isoDate() ? selection.date : isoDate())
   const entryKey = JSON.stringify([branch, date])
-  const { text = '', draft = null, photoRead = false, saved = null } = history.entries?.[entryKey] || {}
+  const { text = '', draft = null, photoRead = false, audioRead = false, saved = null } = history.entries?.[entryKey] || {}
   const [storageAvailable, setStorageAvailable] = useState(true)
   const [busy, setBusy] = useState(''), [message, setMessage] = useState(''), [confirm, setConfirm] = useState(null)
   const base = useApi(() => Promise.all([api.list('branches'), api.list('menus')]), [])
@@ -118,6 +118,23 @@ export default function Tempel() {
       updateEntry(() => ({ text: extracted, draft: null, saved: null, photoRead: true }))
     } catch (err) {
       setMessage(errorText(err, 'Foto gagal dibaca. Coba lagi atau masukkan laporan sebagai teks.'))
+    } finally {
+      setBusy('')
+    }
+  }
+
+  async function readAudio(event) {
+    const file = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (!file || busy || !branch || !date) return
+    if (file.size > 6 * 1024 * 1024) return setMessage('Ukuran rekaman maksimal 6 MB.')
+    setMessage('')
+    setBusy('audio')
+    try {
+      const { text: extracted } = await api.transcribeReport(file, branch, date)
+      updateEntry(() => ({ text: extracted, draft: null, saved: null, audioRead: true }))
+    } catch (error) {
+      setMessage(errorText(error, 'Rekaman gagal dibaca. Coba rekaman lain atau ketik laporan.'))
     } finally {
       setBusy('')
     }
@@ -212,6 +229,13 @@ export default function Tempel() {
         </label>
         {busy === 'photo' && <p role="status" className="mt-2 flex items-center gap-2 text-sm text-soft"><Loader2 size={16} className="animate-spin" />Membaca foto?</p>}
         {photoRead && <p role="status" className="mt-2 text-sm font-semibold text-forest">Periksa teks hasil foto, lalu pilih Baca Laporan.</p>}
+        <label className="mt-3 block">
+          <span className="mb-1 block font-bold">Unggah rekaman suara</span>
+          <input type="file" accept=".mp3,.wav,.ogg,.flac,audio/mpeg,audio/wav,audio/ogg,audio/flac" disabled={!!busy || !branch || !date} onChange={readAudio} aria-describedby="report-audio-help" className="field w-full file:mr-3 file:rounded-field file:border-0 file:bg-mint file:px-3 file:py-1 file:font-bold file:text-forest" />
+          <span id="report-audio-help" className="mt-1 block text-sm text-soft">MP3, WAV, OGG atau FLAC, maksimal 6 MB. Transkrip mengganti isi kolom teks.</span>
+        </label>
+        {busy === 'audio' && <p role="status" className="mt-2 flex items-center gap-2 text-sm text-soft"><Loader2 size={16} className="animate-spin" />Menyalin rekaman…</p>}
+        {audioRead && <p role="status" className="mt-2 text-sm font-semibold text-forest">Periksa teks hasil rekaman, lalu pilih Baca Laporan.</p>}
         {!branch && <p className="mt-2 text-sm text-soft">Pilih cabang untuk mengisi laporan.</p>}
         {branch && date && (text || draft) && <p className="mt-2 text-xs text-soft">{storageAvailable ? 'Draf tersimpan di browser ini.' : 'Draf belum tersimpan di browser.'}</p>}
         {message && <p role="alert" className="mt-3 rounded-field bg-coral-soft px-4 py-3 text-base font-semibold text-[#9E3424]">{message}</p>}

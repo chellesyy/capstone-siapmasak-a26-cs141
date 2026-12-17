@@ -171,6 +171,8 @@ __pycache__/
 .ipynb_checkpoints/
 .pytest_cache/
 **/model/
+.sahabat-ai.local.json
+.sahabat-ai.api-key
 *.keras
 *.h5
 *.pkl

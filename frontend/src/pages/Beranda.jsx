@@ -34,6 +34,7 @@ export default function Beranda() {
       </div>
       <button onClick={() => setBell(true)} aria-label={`Notifikasi, ${missing.length} baru`} className="relative grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white shadow-card"><Bell size={20} />{missing.length > 0 && <span className="absolute right-3 top-3 h-2.5 w-2.5 rounded-full bg-coral ring-2 ring-white" />}</button>
     </header>
+    {!branchManager && <Link to="/operasional" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-forest hover:underline">Ringkasan mingguan dan keluhan cabang <ArrowRight size={16} /></Link>}
     <label className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-card bg-white p-3 shadow-card">
       <span className="font-bold">Tanggal laporan</span>
       <input aria-label="Pilih tanggal laporan" type="date" className="field max-w-52" max={isoDate()} value={date} onChange={(e) => setDate(e.target.value || isoDate())} />

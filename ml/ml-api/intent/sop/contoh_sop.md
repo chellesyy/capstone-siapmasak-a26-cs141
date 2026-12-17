@@ -6,11 +6,11 @@
 
 ## Laporan harian
 
-Laporan harian dikirim setiap malam setelah cabang tutup, lewat WhatsApp. Isinya omzet, uang belanja, dan untuk setiap lauk: berapa porsi dimasak, berapa sisa, atau jam berapa habis.
+Laporan harian dikirim setiap malam setelah cabang tutup melalui Tempel Laporan di web SiapMasak. Isinya omzet, uang belanja, dan untuk setiap lauk: berapa porsi dimasak, berapa sisa, atau jam berapa habis.
 
 Kalau lupa mengirim laporan, kirim besok pagi sebelum mulai memasak dan tulis tanggal laporannya.
 
-Kalau salah menulis angka di laporan, kirim ulang baris yang benar, misalnya "ralat rendang sisa 3".
+Kalau salah menulis angka di laporan, koreksi angka di draf sebelum memilih Simpan laporan.
 
 ## Sisa lauk
 
@@ -24,4 +24,4 @@ Kiriman bahan dari induk (misalnya ikan atau daging) ditulis di laporan dengan j
 
 ## Masalah di cabang
 
-Kalau ada alat rusak (kompor, kulkas, gas habis) atau masalah lain, laporkan ke pemilik lewat WhatsApp saat itu juga, jangan menunggu laporan malam.
+Kalau ada alat rusak atau masalah lain, pilih Lapor masalah ke pemilik di Chat SiapMasak. Keluhan tercatat di halaman Operasional pemilik.
