@@ -1,0 +1,25 @@
+Slide 1 — Sampul | ±35 detik
+“Selamat pagi/siang, Bapak dan Ibu. Kami dari Tim A26-CS141 akan mempresentasikan SiapMasak, sistem manajemen operasional dan perencanaan produksi untuk UMKM kuliner. Tim kami terdiri dari Daniel Warouw, Nadia Nafsa, Angela Wowor, Fadilah Sabriyah, Chelsea Manahamphi, dan Reins Maindjanga. Kami akan memaparkan masalah yang melatarbelakangi proyek, solusi yang dikembangkan, serta rencana implementasinya.”
+
+Slide 2 — Latar Belakang dan Rumusan Masalah | ±1 menit 10 detik
+“Pencatatan operasional UMKM kuliner masih sering dilakukan secara manual atau melalui WhatsApp. Pemilik perlu mengumpulkan laporan dari cabang untuk mengetahui jumlah masakan dan sisa makanan. Selain memerlukan waktu, informasi yang tersebar dapat menyulitkan pemantauan. Dapur juga perlu menentukan jumlah produksi berikutnya, dengan risiko memasak terlalu banyak atau tidak mencukupi kebutuhan. SiapMasak dikembangkan untuk membantu membuat proses pencatatan dan pemantauan tersebut lebih terstruktur.”
+
+Slide 3 — SiapMasak | ±1 menit 10 detik
+“SiapMasak menghubungkan proses pelaporan cabang dengan pemantauan oleh pemilik. Kepala cabang mengirim laporan harian, memeriksa informasi laporan, lalu menyimpannya. Pemilik kemudian dapat melihat rekap, termasuk jumlah yang dimasak dan sisa lauk. Riwayat laporan ini dapat menjadi bahan pertimbangan dalam merencanakan produksi berikutnya.”
+
+Slide 4 — Perbandingan dengan majoo | ±1 menit
+“majoo menyediakan solusi bisnis yang luas, seperti kasir, pengelolaan stok, dan analisis penjualan. SiapMasak berfokus secara khusus pada operasional produksi kuliner: mencatat porsi yang dimasak, terjual, dan tersisa, serta membantu perencanaan produksi berdasarkan riwayat laporan. Keduanya memiliki fokus berbeda. SiapMasak ditujukan untuk melengkapi kebutuhan pencatatan produksi, bukan menggantikan seluruh fungsi aplikasi kasir.”
+
+Slide 5 — Hasil Pengembangan Produk | ±55 detik
+“Slide ini menampilkan beberapa bagian SiapMasak yang telah dikembangkan, seperti halaman beranda, menu, grafik, fitur tempel laporan, dan rencana masak. Fitur-fitur ini mendukung alur pencatatan laporan hingga pemantauan informasi produksi. Berikutnya, kami akan menjelaskan rencana pengembangan dan estimasi kebutuhannya.”
+
+Slide 6 — Strategi Implementasi | ±1 menit 15 detik
+“Rencana implementasi disusun bertahap selama empat bulan, mencakup pengumpulan masukan pengguna, peningkatan akurasi AI, serta persiapan skalabilitas dan integrasi. Estimasi pada slide mencakup biaya hosting sekitar seratus ribu rupiah per bulan, Google AI Studio sekitar seratus dua puluh lima hingga lima ratus tujuh puluh lima ribu rupiah, serta biaya pemeliharaan sebesar tiga juta rupiah. Angka tersebut merupakan estimasi perencanaan, bukan biaya aktual. Pengembangan juga memerlukan kolaborasi peran AI Engineer, Data Scientist, Back-End Developer, dan Front-End Developer.”
+
+Slide 7 — Demo SiapMasak | ±2 menit
+Demo langsung; tanpa naskah.
+
+Slide 8 — Terima Kasih | ±35 detik
+“Sebagai penutup, SiapMasak dirancang untuk membantu UMKM kuliner mencatat laporan, memantau sisa produksi, dan merencanakan jumlah masak dengan lebih terstruktur. Kami menyadari masih ada ruang untuk pengembangan, sehingga masukan dari Bapak dan Ibu akan sangat berarti. Terima kasih atas perhatian yang diberikan. Kami siap menerima pertanyaan.”
+
+Perkiraan total: ±8 menit 40 detik, termasuk demo, transisi, dan jeda singkat.
